@@ -246,8 +246,8 @@
   }
   async function load() {
     const id=eventId.value.trim(); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) { say("Enter a valid event key."); return; }
-    try { render(await api(`/events/${encodeURIComponent(id)}`)); }
-    catch(error) { say(error.message, "error"); }
+    try { render(await api(`/events/${encodeURIComponent(id)}`)); return true; }
+    catch(error) { say(error.message, "error"); return false; }
   }
   async function mutate(url, body) {
     try { const result=await api(url,{method:"POST",headers:{"Idempotency-Key":key()},body:JSON.stringify(body)});
@@ -255,7 +255,12 @@
         : result.status === "INFEASIBLE" ? "No feasible recovery was found. The accepted plan remains unchanged; affected commitments stay blocked."
         : result.status === "SEARCH_EXHAUSTED" ? "Search limit reached. Feasibility is unknown and no proposal was created."
         : `Command result: ${result.status || "completed"}`;
-      say(`${outcome}${result.workflow_status ? ` · expiry workflow ${result.workflow_status}` : ""}.`, result.status === "REJECTED" || result.status === "INFEASIBLE" || result.status === "SEARCH_EXHAUSTED" ? "error" : "success"); await load(); return result;
+      const refreshed=await load();
+      const refused=result.status === "REJECTED" || result.status === "INFEASIBLE" || result.status === "SEARCH_EXHAUSTED";
+      say(refreshed ? `${outcome}${result.workflow_status ? ` · expiry workflow ${result.workflow_status}` : ""}.`
+        : `${outcome}. The command response was received, but the current event could not be refreshed.`,
+        refused || !refreshed ? "error" : "success");
+      return result;
     } catch(error) { say(error.message, "error"); return null; }
   }
   async function createEvent() {

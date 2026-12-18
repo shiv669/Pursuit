@@ -180,8 +180,10 @@
                 method: "POST", headers: {"Idempotency-Key": crypto.randomUUID()},
                 body: JSON.stringify({decision: choice})
               });
-              say(`Decision recorded: ${result.status}.`);
-              await loadEvent();
+              const refreshed = await loadEvent();
+              say(refreshed
+                ? `Decision recorded: ${result.status}. The event was refreshed.`
+                : `Decision recorded: ${result.status}, but the event could not be refreshed. Load it again to confirm current status.`);
             } catch (error) { say(error.message); button.disabled = false; }
           });
           actions.append(button);
@@ -200,7 +202,8 @@
       const state = await api(`/events/${encodeURIComponent(eventId)}`);
       render(state);
       say(`Event loaded at revision ${state.revision}. Only your assigned commitments are shown.`);
-    } catch (error) { say(error.message); }
+      return true;
+    } catch (error) { say(error.message); return false; }
     finally { loadButton.disabled = !accessToken; }
   }
 

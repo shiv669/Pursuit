@@ -8,6 +8,10 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+acceptance = ["playwright>=1.48,<2"]
+bedrock = ["boto3>=1.35,<2"]
+
 [tool.setuptools]
 package-dir = {"" = "src", "benchmarks" = "benchmarks"}
 
