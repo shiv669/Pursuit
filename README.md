@@ -11,7 +11,7 @@ An unchanged appointment does not prove continuing consent. If the assumption su
 - [Authenticated coordinator](https://main.d3gakev12sg9xo.amplifyapp.com/coordinator.html)
 - [Authenticated participant](https://main.d3gakev12sg9xo.amplifyapp.com/participant.html)
 
-The coordinator and participant pages require Cognito accounts. The recorded replay is static and isolated from production events and identities.
+The coordinator and participant pages require Cognito accounts. The recorded replay is static and isolated from production events and identities. Its controls browse stored output generated earlier by the production command processor; they do not invoke AWS.
 
 The public `/` route and `/recorded-demo.html` are static Amplify pages. `/coordinator.html` and `/participant.html` are authenticated production pages. Locally, `/judge.html` is the guided simulated engine demo, while `/` opens the local control room backed by the local command server. Public static pages never call that server's `/api/state` or `/api/action` routes.
 
@@ -81,7 +81,7 @@ python pursuit_workflow_tests.py
 python pursuit_auth_tests.py
 ```
 
-The audits include small exhaustive reference checks and synthetic differential cases. They complement the live run; neither substitutes for the other.
+The audits include small exhaustive reference checks and synthetic differential cases. They complement the live run; neither substitutes for the other. The live report and test totals above are historical evidence, not results freshly produced by every local run.
 
 ### Synthetic approval comparison
 
@@ -129,6 +129,6 @@ It validates the synthetic event ID, sends `start-query` input as a temporary UT
 - Persisting a proposal and starting its Step Functions execution are separate operations. Start failures are visible and require reconciliation; there is no distributed transaction between them.
 - The static replay is recorded evidence, not a live or authenticated session.
 - Bedrock inference was unavailable in this account (`NOT_AUTHORIZED` / operation not allowed). Pursuit's recovery and authorization do not depend on Bedrock; no live model results are claimed.
-- This is an individually developed hackathon project. The AWS resources and acceptance evidence are specific to its synthetic test environment.
+- Pursuit is an individual hackathon submission. AI coding assistance was used during implementation and review. AWS deployment and acceptance execution are documented separately from local and recorded evidence. The AWS resources and acceptance evidence are specific to its synthetic test environment.
 
 Detailed evidence: [submission evidence index](docs/submission-evidence.md), [release acceptance matrix](docs/release-acceptance.md), [CloudWatch collection](docs/cloudwatch-acceptance-query.md), and [video recording checklist](docs/video-recording-checklist.md). Optional model notes: [acceptance and Bedrock](docs/acceptance-and-bedrock.md).
