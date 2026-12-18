@@ -22,6 +22,7 @@ from .commands import CommandError, EventNotFound, CommandProcessor
 from .scenarios import wedding
 from .repository import InMemoryRepository, decode, encode
 from benchmarks.pursuit_recovery_demo import approval_invalidation_sweep, fair_approval_comparison
+from .judge_demo import JudgeDemo
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "web"
@@ -330,6 +331,7 @@ def get_field(value, name, default=None):
 
 class Handler(BaseHTTPRequestHandler):
     service: PursuitService
+    judge_demo: JudgeDemo
 
     def log_message(self, fmt, *args):
         print("[pursuit-http] " + fmt % args)
@@ -361,6 +363,10 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed_local_request():
             return self._send(403, {"error": "localhost only"})
         route = urlparse(self.path).path
+        if route == "/api/judge-demo/state":
+            if self.service.mode != "LOCAL":
+                return self._send(403, {"error": "judge demo is available only in isolated LOCAL mode"})
+            return self._send(200, self.judge_demo.state())
         if route == "/api/state":
             try:
                 state = self.service.read()
@@ -375,7 +381,9 @@ class Handler(BaseHTTPRequestHandler):
             "/css/style.css": WEB / "css" / "style.css", "/participant.html": WEB / "participant.html",
             "/js/participant.js": WEB / "js" / "participant.js",
             "/coordinator.html": WEB / "coordinator.html", "/js/coordinator.js": WEB / "js" / "coordinator.js",
-            "/auth-config.js": WEB / "auth-config.js"}
+            "/auth-config.js": WEB / "auth-config.js", "/judge.html": WEB / "judge.html",
+            "/js/judge.js": WEB / "js" / "judge.js", "/js/judge-state.js": WEB / "js" / "judge-state.js",
+            "/css/judge.css": WEB / "css" / "judge.css"}
         if route in static_files:
             file = static_files[route]
             if not file.is_file():
@@ -389,7 +397,26 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._allowed_local_request():
             return self._send(403, {"error": "localhost only"})
-        if urlparse(self.path).path != "/api/action":
+        route = urlparse(self.path).path
+        if route == "/api/judge-demo/action":
+            if self.service.mode != "LOCAL":
+                return self._send(403, {"error": "judge demo is available only in isolated LOCAL mode"})
+            if not self._origin_allowed():
+                return self._send(403, {"error": "origin refused"})
+            if self.headers.get_content_type() != "application/json":
+                return self._send(415, {"error": "application/json required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length < 1 or length > MAX_REQUEST_BYTES:
+                    raise ValueError("request body size is invalid")
+                body = json.loads(self.rfile.read(length))
+                outcome = self.judge_demo.act(body.get("action"), body.get("participant"), body.get("value"))
+                return self._send(200, {"outcome": outcome, **self.judge_demo.state()})
+            except (CommandError, ValueError, KeyError, TypeError) as exc:
+                return self._send(400, {"error": str(exc), **self.judge_demo.state()})
+            except Exception as exc:
+                return self._send(500, {"error": str(exc), **self.judge_demo.state()})
+        if route != "/api/action":
             return self._send(404, {"error": "not found"})
         if not self._origin_allowed():
             return self._send(403, {"error": "origin refused"})
@@ -428,6 +455,7 @@ def main():
     args = parser.parse_args()
     service = PursuitService(args.mode, args.function, args.region)
     Handler.service = service
+    Handler.judge_demo = JudgeDemo()
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     server.daemon_threads = True
     print(f"Pursuit control room: http://127.0.0.1:{args.port} | MODE={service.mode}")

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import html.parser
+import json
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -13,12 +14,16 @@ PUBLIC_FILES = (
     "index.html",
     "coordinator.html",
     "participant.html",
+    "recorded-demo.html",
     "auth-config.js",
     "css/style.css",
+    "css/judge.css",
     "js/app.js",
     "js/presentation.js",
     "js/coordinator.js",
     "js/participant.js",
+    "js/recorded-demo.js",
+    "judge-evidence.json",
 )
 
 
@@ -46,10 +51,21 @@ def build_archive(web_root: Path, output: Path) -> tuple[str, ...]:
             config = path.read_text(encoding="utf-8-sig")
             if re.search(r"(?:client[_-]?secret|access[_-]?token|refresh[_-]?token|private[_-]?key|password)", config, re.I):
                 raise ValueError("Authentication config contains a secret or token field")
+        if name == "judge-evidence.json":
+            try:
+                evidence = json.loads(path.read_text(encoding="utf-8-sig"))
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                raise ValueError("Recorded judge evidence must be valid JSON") from exc
+            required = {"whole", "commitment", "participant"}
+            if (evidence.get("recording_type") != "REAL_ENGINE_SYNTHETIC_EXECUTION"
+                    or evidence.get("execution_mode") != "LOCAL_SYNTHETIC"
+                    or not evidence.get("steps")
+                    or set(evidence.get("comparison", {})) != required):
+                raise ValueError("Recorded judge evidence is incomplete or has unknown provenance")
         files[name] = path
 
     names = set(files)
-    for name in ("index.html", "coordinator.html", "participant.html"):
+    for name in ("index.html", "coordinator.html", "participant.html", "recorded-demo.html"):
         parser = AssetReferences()
         parser.feed(files[name].read_text(encoding="utf-8-sig"))
         for ref in parser.references:

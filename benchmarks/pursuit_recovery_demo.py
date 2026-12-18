@@ -81,6 +81,7 @@ def fair_approval_comparison(count: int):
             "collected_before_second_disruption": collected,
             "retained": retained,
             "invalidated": invalidated,
+            "invalid_retained_approvals": invalid_retained,
             "additional_requests": len(missing),
             "total_requests": initial_requests + len(missing),
             "unaffected_commitments_modified": sum(

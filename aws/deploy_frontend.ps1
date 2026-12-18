@@ -50,7 +50,9 @@ if ($status -ne 'SUCCEED') { throw "Amplify deployment did not finish within $($
 $origin = "https://$BranchName.$($app.app.defaultDomain)"
 $checks = @{
     '/coordinator.html'='text/html'; '/participant.html'='text/html';
+    '/recorded-demo.html'='text/html';
     '/css/style.css'='text/css'; '/js/app.js'='javascript'; '/js/presentation.js'='javascript';
+    '/css/judge.css'='text/css'; '/js/recorded-demo.js'='javascript'; '/judge-evidence.json'='application/json';
     '/js/coordinator.js'='javascript'; '/js/participant.js'='javascript';
     '/auth-config.js'='javascript'
 }
@@ -70,6 +72,8 @@ try {
             $contentType = $response.ContentType.ToLowerInvariant()
             if ($checks[$path] -eq 'javascript') {
                 if ($contentType -notmatch 'javascript') { throw "Unexpected content type for ${path}: $contentType" }
+            } elseif ($checks[$path] -eq 'application/json') {
+                if ($contentType -notmatch 'application/json') { throw "Unexpected content type for ${path}: $contentType" }
             } elseif ($contentType -notmatch [regex]::Escape($checks[$path])) { throw "Unexpected content type for ${path}: $contentType" }
             $stream = $response.GetResponseStream(); $memory = New-Object System.IO.MemoryStream
             try { $stream.CopyTo($memory); $actual = $memory.ToArray() }

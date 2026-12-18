@@ -24,6 +24,22 @@ python pursuit_web.py --mode local --port 8765
 
 Open `http://127.0.0.1:8765`. The local prototype labels simulated participant approvals. It is not a multiuser authentication environment. Stop it with Ctrl+C.
 
+The guided judge route uses an isolated in-memory event and the production command processor:
+
+```text
+http://127.0.0.1:8765/judge.html
+```
+
+For Amplify, build a recorded replay from a real local engine and benchmark run, then deploy the static site. The replay is labeled synthetic and recorded, not live AWS activity:
+
+```powershell
+$env:PYTHONPATH = 'src;.'
+python scripts/build_judge_evidence.py
+.\aws\deploy_frontend.ps1 -AppId d3gakev12sg9xo -BranchName main -Region ap-southeast-2
+```
+
+The hosted replay URL is `https://main.d3gakev12sg9xo.amplifyapp.com/recorded-demo.html` after the deployment script reports success.
+
 AWS CLI mode uses only the configured command Lambda and makes no local fallback:
 
 ```powershell

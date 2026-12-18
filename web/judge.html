@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pursuit | Guided recovery</title><link rel="stylesheet" href="/css/judge.css">
+</head>
+<body>
+  <header><a href="/" class="wordmark">PURSUIT <span>COMMITMENT RECOVERY</span></a><span class="local-label">LOCAL SYNTHETIC DEMONSTRATION · NOT CONNECTED TO AWS EVENTS</span></header>
+  <main>
+    <section class="opening"><p class="overline">WINTER WEDDING · LIVE ENGINE DEMONSTRATION</p><h1>When the day changes,<br>keep the promises that still work.</h1><p>A late shuttle moves photography. A later vendor deadline forces a second decision. Watch the recovery engine preserve valid consent and ask again where assumptions changed.</p><button id="start" class="primary">Start guided recovery</button><button id="reset" class="quiet">Reset</button><span id="eventKey"></span></section>
+    <section class="steps" aria-label="Guided recovery actions">
+      <article><span>01 · ACCEPTED PLAN</span><h2>What everyone agreed to</h2><p>Started catering and protected commitments stay fixed.</p></article>
+      <article><span>02 · REALITY CHANGES</span><h2>Transport arrives late</h2><label>Observed arrival <select id="arrivalValue"><option value="925">15:25</option><option value="935" selected>15:35</option><option value="945">15:45</option></select></label><button data-action="arrival" data-value-source="arrivalValue">Record observed arrival</button></article>
+      <article><span>03 · RECOVERY SEARCH</span><h2>Find a workable replacement</h2><button data-action="propose_first">Generate recovery proposal</button></article>
+      <article><span>04 · TWO PEOPLE DECIDE</span><h2>Consent belongs to each vendor</h2><button data-action="approve" data-person="shuttle">Shuttle approves</button><button data-action="approve" data-person="photographer">Photographer approves</button></article>
+      <article><span>05 · CONDITIONS CHANGE AGAIN</span><h2>Photography availability changes</h2><label>New earliest time <select id="photoStart"><option value="955">15:55</option><option value="960" selected>16:00</option><option value="965">16:05</option></select></label><button data-action="photography_window" data-value-source="photoStart">Record changed window</button><button data-action="propose_second">Generate revised proposal</button></article>
+      <article><span>06 · REFUSALS ARE PROTECTIVE</span><h2>Old approval is not enough</h2><button data-action="activate_old">Try outdated proposal</button><button data-action="activate_current">Try current proposal early</button></article>
+      <article><span>07 · COMPLETE RECOVERY</span><h2>Renew only the affected consent</h2><button data-action="approve" data-person="photographer">Photographer reapproves</button><button data-action="activate_current">Activate approved replacement</button></article>
+      <article><span>08 · CHECK THE LIMITS</span><h2>Refuse what cannot be recovered</h2><button data-action="impossible">Run protected-commitment refusal</button><button data-action="compare">Compute approval comparison</button></article>
+    </section>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <section class="workspace">
+      <section class="pane"><div class="pane-title"><span class="overline">ACCEPTED PLAN</span><h2 id="planTitle">Waiting for the synthetic event</h2></div><div id="timeline" class="timeline"></div><div id="disruptions" class="disruptions"></div></section>
+      <section class="pane"><div class="pane-title"><span class="overline">RECOVERY DECISION</span><h2>Before and proposed</h2></div><div id="changes" class="changes">Generate a recovery proposal to compare commitments.</div><div id="approvals" class="approvals"></div><div id="stepsLog" class="log"></div></section>
+    </section>
+    <section id="comparison" class="pane comparison hidden"><span class="overline">CALCULATED FROM THE EXISTING BENCHMARK</span><h2>Approval policies, same event and changes</h2><div id="comparisonRows"></div></section>
+    <footer>Input is synthetic. Each disruption, proposal, approval, refusal and activation is processed by Pursuit’s production command processor in a separate in-memory repository. Participant names here are simulated; this page cannot read or mutate authenticated AWS events.</footer>
+  </main><script src="/js/judge-state.js" defer></script><script src="/js/judge.js" defer></script>
+</body></html>

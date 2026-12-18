@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -16,12 +17,16 @@ class FrontendPackageTests(unittest.TestCase):
             path = root.joinpath(*Path(name).parts)
             path.parent.mkdir(parents=True, exist_ok=True)
             content = "window.PURSUIT_AUTH_CONFIG = {};" if name == "auth-config.js" else "asset"
+            if name == "judge-evidence.json":
+                content = json.dumps({"recording_type":"REAL_ENGINE_SYNTHETIC_EXECUTION", "execution_mode":"LOCAL_SYNTHETIC", "steps":[{}], "comparison":{"whole":{},"commitment":{},"participant":{}}})
             if name == "index.html":
                 content = '<link rel="stylesheet" href="/css/style.css"><script src="/js/app.js"></script>'
             if name == "coordinator.html":
                 content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/presentation.js"></script><script src="/js/coordinator.js"></script>'
             if name == "participant.html":
                 content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/presentation.js"></script><script src="/js/participant.js"></script>'
+            if name == "recorded-demo.html":
+                content = '<link rel="stylesheet" href="/css/judge.css"><script src="/js/recorded-demo.js"></script>'
             path.write_text(content, encoding="utf-8")
 
     def test_root_zip_paths_and_all_html_references_resolve(self):
