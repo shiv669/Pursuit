@@ -1,0 +1,37 @@
+{
+  "Comment": "Pursuit proposal expiry. The persisted deadline is authoritative; expiry commands are generation checked and idempotent.",
+  "StartAt": "WaitForDeadline",
+  "States": {
+    "WaitForDeadline": {
+      "Type": "Wait",
+      "TimestampPath": "$.deadline",
+      "Next": "ExpireProposal"
+    },
+    "ExpireProposal": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "TimeoutSeconds": 45,
+      "Parameters": {
+        "FunctionName": "LAMBDA_ARN",
+        "Payload": {
+          "event_id.$": "$.event_id",
+          "command_id.$": "States.Format('expire-{}-{}', $.proposal_id, $.generation)",
+          "command": {
+            "type": "expire_proposal",
+            "proposal_id.$": "$.proposal_id",
+            "expected_generation.$": "$.generation"
+          }
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "States.TaskFailed"],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 3
+        }
+      ],
+      "End": true
+    }
+  }
+}

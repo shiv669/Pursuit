@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pursuit | Commitment Recovery</title><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Pursuit home"><span class="mark">P</span><span>PURSUIT<small>COMMITMENT RECOVERY</small></span></a>
+    <div class="headline"><span class="eyebrow">WINTER EVENT CONTROL ROOM</span><h1>Keep the promises that still work.</h1></div>
+    <div class="mode"><span class="live-dot"></span><span id="modeLabel">CONNECTING</span><small id="modeDetail">Reading server execution mode</small></div>
+  </header>
+  <main>
+    <section class="intro"><div><div class="eyebrow" id="scenarioLabel">SYNTHETIC WINTER WEDDING</div><h2>A disruption changes the plan.<br>It should not erase every agreement.</h2><p>Follow an accepted event through changing conditions. Pursuit finds commitments needing recovery and keeps unaffected agreements intact.</p></div><div class="intro-actions"><button id="initBtn" class="button primary">Initialize wedding</button><span id="revisionLabel" class="revision">No active event</span></div></section>
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+    <nav class="steps" aria-label="Demonstration steps"><span data-step="1">01 <b>Accepted plan</b></span><i></i><span data-step="2">02 <b>Disruption</b></span><i></i><span data-step="3">03 <b>Recover</b></span><i></i><span data-step="4">04 <b>Agree</b></span><i></i><span data-step="5">05 <b>Activate</b></span></nav>
+    <section class="workspace">
+      <div class="main-column">
+        <section class="panel timeline-panel">
+          <div class="panel-head"><div><span class="eyebrow">ACCEPTED PLAN</span><h3>Commitment timeline</h3></div><span id="planVersion" class="tag">Awaiting event</span></div>
+          <p class="section-copy">The accepted plan remains the reference while unsafe commitments are blocked and recovery is negotiated.</p>
+          <div id="timeline" class="timeline empty-state">Initialize the synthetic wedding to load its accepted commitments.</div>
+          <div class="legend"><span><i class="swatch accepted"></i>Accepted</span><span><i class="swatch proposed"></i>Proposed change</span><span><i class="swatch blocked"></i>Blocked</span><span><i class="swatch protected"></i>Started / protected</span></div>
+        </section>
+        <section class="panel proposal-panel">
+          <div class="panel-head"><div><span class="eyebrow">RECOVERY PROPOSALS</span><h3>What changes, and for whom</h3></div><button id="proposalBtn" class="button secondary" disabled>Generate recovery</button></div>
+          <div id="searchOutcome" class="search-outcome empty-state">Record a disruption to start a bounded recovery search.</div>
+          <div id="proposalContent"></div>
+        </section>
+      </div>
+      <aside class="side-column">
+        <section class="panel disruption-panel"><div class="eyebrow">OBSERVED REALITY</div><h3>Record a disruption</h3><p class="section-copy">These actions change event assumptions. They are not optional schedule edits.</p>
+          <label class="field">Shuttle actual arrival <select id="arrivalTime"><option value="925">15:25 · 25 min late</option><option selected value="935">15:35 · 35 min late</option><option value="945">15:45 · 45 min late</option></select></label>
+          <button id="shuttleBtn" class="button disruption" disabled>Record shuttle delay</button>
+          <div class="separator"></div>
+          <label class="field">Photographer departure deadline <select id="photoDeadline"><option value="970">16:10</option><option selected value="980">16:20</option><option value="995">16:35</option></select></label>
+          <button id="photoBtn" class="button disruption" disabled>Record second disruption</button>
+          <details class="advanced-disruption"><summary>Other event disruptions</summary>
+            <label class="field">What changed<select id="customKind"><option value="observed_start">Observed activity start</option><option value="activity_window">Activity time window</option><option value="resource_window">Resource availability</option></select></label>
+            <label class="field" id="activityTargetWrap">Activity<select id="activityTarget"></select></label>
+            <label class="field hidden" id="resourceTargetWrap">Resource<select id="resourceTarget"></select></label>
+            <div id="customTimes"><label class="field">Actual / earliest time (minutes after midnight)<input id="customStart" type="number" min="0" max="10080" value="900"></label><label class="field hidden" id="endWrap">Latest time (minutes after midnight)<input id="customEnd" type="number" min="1" max="10080" value="1100"></label></div>
+            <button id="customDisruptionBtn" class="button disruption" disabled>Record selected disruption</button>
+          </details>
+        </section>
+        <section class="panel import-panel"><div class="eyebrow">ADVANCED INPUT</div><h3>Import an event</h3><p class="section-copy">Use the same activity and resource model as the wedding example.</p>
+          <details><summary>Paste validated event JSON</summary><label class="field">Event definition<textarea id="eventJson" spellcheck="false" placeholder='{"name":"...","activities":[...],"resource_windows":[...],"participants":{"activity":"person"}}'></textarea></label><label class="field">Optional event key<input id="importId" type="text" maxlength="64" placeholder="generated if empty"></label><button id="importBtn" class="button secondary">Import event</button></details>
+        </section>
+        <section class="panel approvals-panel"><div class="panel-head"><div><span class="eyebrow">SIMULATED PARTICIPANTS</span><h3>Approval desk</h3></div></div><p class="sim-note">Roles below are simulated for this demonstration. They are not production authentication.</p><div id="approvals" class="approval-list empty-state">Approvals appear when a recovery proposal is generated.</div></section>
+        <section class="panel history-panel"><div class="eyebrow">RECOVERY HISTORY</div><h3>Decisions so far</h3><ol id="history" class="history-list"><li>Waiting for the wedding plan.</li></ol></section>
+      </aside>
+    </section>
+    <section class="bottom-grid">
+      <section class="panel changes-panel"><div class="eyebrow">DEPENDENCY NEIGHBORHOOD</div><h3>Disruption impact</h3><div id="impact" class="empty-state">Affected and preserved commitments will appear here.</div></section>
+      <section class="panel comparison-panel"><div class="comparison-head"><div><div class="eyebrow">SYNTHETIC BENCHMARK · NOT A WEDDING MEASUREMENT</div><h3>Who must approve again?</h3></div><button id="compareBtn" class="button secondary">Run 20 participant comparison</button></div><p class="section-copy">Both policies start with the same participants, changes, disruptions, and authorization rules.</p><div id="comparison" class="comparison-results empty-state">Results are calculated by the existing fair approval comparison when requested.</div></section>
+    </section>
+    <footer><span>Pursuit · commitment recovery engine</span><span id="footerMode">Execution mode is loading</span></footer>
+  </main>
+  <script src="/app.js" defer></script>
+</body></html>
