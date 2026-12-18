@@ -41,14 +41,9 @@ $tableArn = "arn:aws:dynamodb:${Region}:${account}:table/${TableName}"
 $logName = "/aws/lambda/${FunctionName}"
 $logArn = "arn:aws:logs:${Region}:${account}:log-group:${logName}:log-stream:*"
 $tempRoot = [System.IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') + '\'
-$tmp = [System.IO.Path]::GetFullPath((Join-Path $env:TEMP 'pursuit-lambda-package'))
-if (-not $tmp.StartsWith($tempRoot, [System.StringComparison]::OrdinalIgnoreCase)) { throw 'Package path escaped the temporary directory.' }
 $zip = Join-Path $env:TEMP 'pursuit-lambda.zip'
-Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Path $tmp | Out-Null
-$files = @('pursuit_core.py','pursuit_recovery.py','pursuit_repository.py','pursuit_commands.py','pursuit_lambda.py')
-foreach ($file in $files) { Copy-Item -LiteralPath (Join-Path $root $file) -Destination $tmp }
-Compress-Archive -Path (Join-Path $tmp '*') -DestinationPath $zip -Force
+& (Join-Path $PSScriptRoot 'package_command_lambda.ps1') -OutputPath $zip
+if (-not $? -or -not (Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'Command Lambda package could not be verified.' }
 
 if (-not (Invoke-AwsChecked -ExpectedError "ResourceNotFoundException" -CliArgs @("dynamodb","describe-table","--table-name",$TableName,"--region",$Region,"--output","json"))) {
     aws dynamodb create-table --table-name $TableName --attribute-definitions AttributeName=PK,AttributeType=S AttributeName=SK,AttributeType=S --key-schema AttributeName=PK,KeyType=HASH AttributeName=SK,KeyType=RANGE --billing-mode PAY_PER_REQUEST --tags Key=Project,Value=Pursuit Key=Environment,Value=development --region $Region

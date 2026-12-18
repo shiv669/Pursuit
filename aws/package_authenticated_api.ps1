@@ -12,22 +12,24 @@ if (-not $destination.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCas
 }
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Path $work | Out-Null
-$required = @('pursuit_api_lambda.py','pursuit_api.py','pursuit_commands.py',
-              'pursuit_repository.py','pursuit_core.py','pursuit_recovery.py')
-foreach ($name in $required) {
-    $source = Join-Path $root $name
-    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Required module missing: $name" }
-    Copy-Item -LiteralPath $source -Destination $work
-}
+New-Item -ItemType Directory -Path (Join-Path $work 'pursuit') | Out-Null
+$packageSource = Join-Path $root 'src/pursuit'
+$required = @(Get-ChildItem -LiteralPath $packageSource -Filter '*.py' | ForEach-Object { $_.Name })
+if ('api_lambda_handler.py' -notin $required -or 'api.py' -notin $required) { throw 'API handler package modules are incomplete.' }
+Get-ChildItem -LiteralPath $packageSource -Filter '*.py' | Copy-Item -Destination (Join-Path $work 'pursuit')
+$entrypoint = Join-Path $root 'pursuit_api_lambda.py'
+if (-not (Test-Path -LiteralPath $entrypoint -PathType Leaf)) { throw 'API Lambda compatibility entry point is missing.' }
+Copy-Item -LiteralPath $entrypoint -Destination $work
 Remove-Item -LiteralPath $destination -Force -ErrorAction SilentlyContinue
 Compress-Archive -Path (Join-Path $work '*') -DestinationPath $destination -Force
 $archive = [IO.Compression.ZipFile]::OpenRead($destination)
 try {
-    $included = @($archive.Entries | ForEach-Object { $_.Name })
+    $included = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\','/') })
     foreach ($name in $required) {
-        if ($name -notin $included) { throw "Package omitted required module: $name" }
+        if ("pursuit/$name" -notin $included) { throw "Package omitted required module: pursuit/$name" }
     }
+    if ('pursuit_api_lambda.py' -notin $included) { throw 'Package omitted its configured Lambda handler.' }
 } finally { $archive.Dispose() }
 Write-Output "Package ready: $destination"
-Write-Output ("Included modules: " + ($required -join ', '))
+Write-Output ("Included package modules: " + ($required -join ', '))
 Write-Output 'AWS SDK for Python is provided by the managed Lambda Python 3.12 runtime.'

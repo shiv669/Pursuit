@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Pursuit Cognito authenticated participant API (separate from workflow Lambda)
+Description: Pursuit Cognito authenticated coordinator and participant API
 Parameters:
   ApiLambdaS3Bucket:
     Type: String
@@ -10,16 +10,19 @@ Parameters:
     AllowedPattern: '^[a-z0-9-]{1,63}$'
   CallbackUrl:
     Type: String
-    Description: Exact hosted participant page URL; no wildcard redirects.
+    Description: Pipe-separated exact coordinator and participant callback URLs; no wildcards.
   LogoutUrl:
     Type: String
-    Description: Exact hosted application URL.
+    Description: Pipe-separated exact logout URLs.
   AllowedOrigin:
     Type: String
     Description: One exact browser origin, without a path.
   StateTableName:
     Type: String
     Default: pursuit-dev-state
+  ExpiryStateMachineArn:
+    Type: String
+    Description: Exact ARN returned by describe-state-machine for the existing Pursuit expiry workflow.
 Resources:
   UserPool:
     Type: AWS::Cognito::UserPool
@@ -67,8 +70,8 @@ Resources:
       AllowedOAuthFlowsUserPoolClient: true
       AllowedOAuthFlows: [code]
       AllowedOAuthScopes: [openid, email, pursuit/read, pursuit/write]
-      CallbackURLs: [!Ref CallbackUrl]
-      LogoutURLs: [!Ref LogoutUrl]
+      CallbackURLs: !Split ["|", !Ref CallbackUrl]
+      LogoutURLs: !Split ["|", !Ref LogoutUrl]
       SupportedIdentityProviders: [COGNITO]
       PreventUserExistenceErrors: ENABLED
       EnableTokenRevocation: true
@@ -103,6 +106,9 @@ Resources:
                 Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:ConditionCheckItem]
                 Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${StateTableName}'
               - Effect: Allow
+                Action: [states:StartExecution]
+                Resource: !Ref ExpiryStateMachineArn
+              - Effect: Allow
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/pursuit-dev-api:*'
   ApiLogGroup:
@@ -128,6 +134,7 @@ Resources:
           PURSUIT_TABLE: !Ref StateTableName
           PURSUIT_COGNITO_ISSUER: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'
           PURSUIT_COGNITO_CLIENT_ID: !Ref UserPoolClient
+          PURSUIT_EXPIRY_STATE_MACHINE_ARN: !Ref ExpiryStateMachineArn
   HttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:

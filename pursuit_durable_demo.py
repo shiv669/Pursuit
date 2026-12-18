@@ -1,7 +1,8 @@
-"""Run the complete wedding sequence through the durable command interface."""
-
-from pursuit_durable_tests import main
-
-
+from pathlib import Path
+from runpy import run_path
+_file = str(Path(__file__).resolve().parent / "tests" / 'pursuit_durable_demo.py')
 if __name__ == "__main__":
-    main()
+    run_path(_file, run_name="__main__")
+else:
+    _results = run_path(_file, run_name=__name__)
+    globals().update({k: v for k, v in _results.items() if not k.startswith("__")})

@@ -18,10 +18,12 @@
   };
   const validConfig = config && /^https:\/\//.test(config.apiBaseUrl)
     && /^https:\/\//.test(config.cognitoDomain)
+    && config.userPoolId && !config.userPoolId.includes("REPLACE")
     && config.clientId && !config.clientId.startsWith("REPLACE")
-    && config.issuer && !config.issuer.includes("REPLACE");
+    && config.issuer && !config.issuer.includes("REPLACE")
+    && /^https:\/\//.test(config.redirectUris?.participant || "");
 
-  function redirectUri() { return `${location.origin}/participant.html`; }
+  function redirectUri() { return config?.redirectUris?.participant; }
 
   async function signIn() {
     const verifier = random(48);
@@ -126,6 +128,19 @@
       }
       const valid = (state.valid_approvals?.[proposal.proposal_id] || []).length > 0;
       const previouslyApproved = (state.approvals?.[proposal.proposal_id] || []).length > 0;
+      const earlier = [...(state.proposals || [])].reverse().find((item) =>
+        item.proposal_id !== proposal.proposal_id && item.state === "SUPERSEDED"
+        && (state.approvals?.[item.proposal_id] || []).length > 0);
+      if (!valid && earlier) {
+        const oldRequirement = (earlier.requirements || []).find((item) => item.participant === ownRequirement?.participant);
+        const oldVersions = new Map(oldRequirement?.assumptions || []);
+        const changed = (ownRequirement?.assumptions || []).filter(([name, version]) => oldVersions.has(name) && oldVersions.get(name) !== version);
+        const cause = document.createElement("p"); cause.className = "cause";
+        cause.textContent = changed.length
+          ? `Earlier approval invalidated: ${changed.map(([name, version]) => `${name} changed from v${oldVersions.get(name)} to v${version}`).join(", ")}.`
+          : `Earlier approval belonged to superseded proposal ${earlier.proposal_id}; this proposal requires a fresh decision.`;
+        box.append(cause);
+      }
       const decisionStatus = document.createElement("p");
       decisionStatus.className = valid ? "pending-tag" : "cause";
       if (valid) decisionStatus.textContent = "Your approval is currently valid.";
@@ -181,7 +196,7 @@
     accepted.textContent = "Sign in to view your accepted commitment.";
     proposals.textContent = "No event loaded.";
     const url = new URL("/logout", config.cognitoDomain);
-    url.search = new URLSearchParams({client_id: config.clientId, logout_uri: redirectUri()});
+    url.search = new URLSearchParams({client_id: config.clientId, logout_uri: config.logoutUris?.participant || redirectUri()});
     location.assign(url);
   }
 

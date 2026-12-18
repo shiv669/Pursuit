@@ -1,15 +1,5 @@
-"""Cognito-protected HTTP adapter, deployed separately from workflow commands."""
-
-import os
-
-import boto3
-
-from pursuit_api import handle
-from pursuit_commands import CommandProcessor
-from pursuit_repository import DynamoDBRepository
-
-
-def handler(event, context):
-    repository = DynamoDBRepository(boto3.client("dynamodb"), os.environ["PURSUIT_TABLE"])
-    return handle(event, CommandProcessor(repository))
-
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+from pursuit import api_lambda_handler as _implementation
+sys.modules[__name__] = _implementation

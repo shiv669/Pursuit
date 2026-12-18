@@ -1,41 +1,39 @@
-# Pursuit AWS CLI prototype
+# Pursuit AWS operations
 
-All service operations in these scripts call AWS CLI. The Lambda uses the runtime-provided boto3 client for DynamoDB transactions. No API Gateway or public write endpoint is configured. Participant labels remain simulated; invoke permission is the operator boundary for this prototype.
+Every deployment and service operation uses AWS CLI from Windows PowerShell 5.1. Runtime Lambdas use the managed Python SDK. No script runs as part of local tests.
 
-Create resources only after cost approval:
+## Existing recovery resources
 
-```powershell
-.\aws\deploy.ps1 -Region ap-southeast-2 -ConfirmResources
-```
+Region `ap-southeast-2` already contains `pursuit-dev-state`, `pursuit-dev-command`, and the Standard state machine `pursuit-dev-proposal-expiry`. The command Lambda keeps its original handler name `pursuit_lambda.handler`; its root compatibility module now delegates into `src/pursuit`. The package script does not deploy code. `deploy.ps1` can update that function and preserves existing Lambda environment variables, IAM restrictions and the expiry ARN.
 
-Read the event after deployment:
+The table stores a bounded event aggregate and command receipts. State transitions use revision conditions. Step Functions waits for a proposal's persisted expiry, then invokes the private command Lambda with event, proposal and generation identifiers. Lambda rechecks expiry and proposal state. A delayed workflow cannot revive a superseded proposal. DynamoDB and Step Functions do not share a transaction; proposal persistence can succeed while workflow start fails, so visible failure status and retry/reconciliation are required.
 
-```powershell
-.\aws\invoke.ps1 -Region ap-southeast-2 -PayloadFile .\aws\sample-read.json
-```
-
-Remove development resources only after approval:
+## Build packages without AWS changes
 
 ```powershell
-.\aws\cleanup.ps1 -Region ap-southeast-2 -ConfirmResources
+.\aws\package_command_lambda.ps1
+.\aws\package_authenticated_api.ps1
 ```
 
-The table stores one canonical event aggregate in a `STATE` row and separate `COMMAND#id` rows. State transitions and receipts share a DynamoDB transaction. The state item is capped below 400 KiB by the application. The aggregate uses a conditional revision write; a conflict causes bounded command reprocessing against a consistent read.
+Both scripts create ZIPs under `$env:TEMP`, check every package module and import the extracted configured handler. Neither provisions or updates cloud resources.
 
-The local test suite does not contact AWS. A local repository run is not evidence of DynamoDB or Lambda deployment.
+## Authenticated hosted product
 
-Proposal expiry uses a Standard Step Functions workflow. It waits until the deadline stored in the proposal, then calls the same Lambda command boundary with the exact event, proposal and generation. The command rechecks the persisted state and deadline; a superseded generation is a no-op. A failed workflow start is returned as `START_FAILED` and is retried by replaying the same `generate_proposal` command ID. The deterministic execution name prevents a lost response from creating a second expiry operation.
+`authenticated-api.yaml` creates the Cognito public app client, coordinator and participant groups, JWT-authorized API Gateway HTTP API, separate `pursuit-dev-api` Lambda, and a narrowly scoped role. API and internal command Lambdas use the same DynamoDB aggregate, revisions, approval rules, and expiry state machine. API proposal generation starts that existing workflow using a deterministic execution name; the Lambda role has `states:StartExecution` only on the exact discovered workflow ARN. HTTP routes require JWT authorizer scopes. CORS is set to the one Amplify branch origin.
 
-After reviewing transition charges, deploy only the expiry extension:
+`deploy_product.ps1` is a guarded sequence. It discovers or creates a Pursuit-tagged Amplify app/branch, discovers its returned branch domain, checks/locks a private same-region artifact bucket, verifies the existing Standard expiry workflow, packages and uploads the API Lambda, creates or prepares a tagged-stack change set, generates browser configuration from actual outputs, and uploads the static frontend through Amplify's manual deployment flow. The presigned ZIP upload URL remains in memory. It requires `-ConfirmResources`; an existing authenticated stack also requires `-ConfirmStackUpdate`. The script has not been executed and no new resources were provisioned in this phase.
+
+Example after explicit approval and selecting a bucket name that the account owns:
 
 ```powershell
-.\aws\deploy_workflow.ps1 -Region ap-southeast-2 -ConfirmResources
+.\aws\deploy_product.ps1 `
+  -PrivateArtifactBucket '<verified-private-pursuit-bucket>' `
+  -CognitoDomainPrefix '<unique-lowercase-prefix>' `
+  -Region ap-southeast-2 -ConfirmResources
 ```
 
-The script uses AWS CLI, adds a narrowly scoped `states:StartExecution` permission to the existing Lambda role, and preserves its environment variables. It does not alter the DynamoDB policy or provision a new table or Lambda. Proposal persistence and `StartExecution` are separate service calls, with no cross-service atomicity claim; `START_FAILED` is persisted where possible and replaying the same proposal command reconciles via the deterministic execution name. Remove only the expiry extension with:
+After deployment, obtain the UserPool ID and add two distinct Cognito users through AWS CLI. Put one in `pursuit-coordinators` and the other in `pursuit-participants`. The coordinator creates the event, then assigns the participant's verified `sub` to an event participant label. Browser input cannot select an identity or role.
 
-```powershell
-.\aws\cleanup_workflow.ps1 -Region ap-southeast-2 -ConfirmResources
-```
+## Cost and limits
 
-No Step Functions resource has been provisioned by local development or tests.
+The existing table and Lambda already incur usage costs. New Amplify hosting, Cognito MAUs, API Gateway calls, API Lambda invocations/logs, and S3 artifacts can incur charges. Standard workflow state transitions are billable; expiry uses one wait state and one guarded command per proposal rather than polling. DynamoDB aggregate rows remain under 400 KiB, but growth should be measured. Deadline enforcement uses trusted Lambda admission time plus conditional proposal/revision state; DynamoDB does not compare wall-clock time at transaction commit.

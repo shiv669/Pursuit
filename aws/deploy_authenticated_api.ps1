@@ -2,6 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Region,
     [Parameter(Mandatory=$true)][string]$PrivateArtifactBucket,
     [Parameter(Mandatory=$true)][string]$CognitoDomainPrefix,
+    [Parameter(Mandatory=$true)][string]$ExpiryStateMachineArn,
     [Parameter(Mandatory=$true)][string]$CallbackUrl,
     [Parameter(Mandatory=$true)][string]$AllowedOrigin,
     [string]$LogoutUrl = $CallbackUrl,
@@ -48,6 +49,7 @@ $stackArgs = @('cloudformation','create-stack','--template-body',$templateUri,
     "ParameterKey=LogoutUrl,ParameterValue=$LogoutUrl",
     "ParameterKey=AllowedOrigin,ParameterValue=$AllowedOrigin",
     "ParameterKey=StateTableName,ParameterValue=$StateTableName")
+    $stackArgs += "ParameterKey=ExpiryStateMachineArn,ParameterValue=$ExpiryStateMachineArn"
 & $aws @stackArgs
 if ($LASTEXITCODE -ne 0) { throw "Authenticated API stack creation failed with exit code $LASTEXITCODE." }
 $waitArgs = @('cloudformation','wait','stack-create-complete','--stack-name','pursuit-dev-authenticated-api',
