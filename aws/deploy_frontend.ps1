@@ -49,17 +49,20 @@ for ($poll = 0; $poll -lt $MaxPolls; $poll++) {
 if ($status -ne 'SUCCEED') { throw "Amplify deployment did not finish within $($MaxPolls * 10) seconds." }
 $origin = "https://$BranchName.$($app.app.defaultDomain)"
 $checks = @{
+    '/'='text/html'; '/index.html'='text/html';
     '/coordinator.html'='text/html'; '/participant.html'='text/html';
     '/recorded-demo.html'='text/html';
-    '/css/style.css'='text/css'; '/js/app.js'='javascript'; '/js/presentation.js'='javascript';
-    '/css/judge.css'='text/css'; '/js/recorded-demo.js'='javascript'; '/judge-evidence.json'='application/json';
+    '/css/style.css'='text/css'; '/css/public.css'='text/css'; '/css/recorded.css'='text/css';
+    '/js/presentation.js'='javascript'; '/js/http.js'='javascript'; '/js/judge-state.js'='javascript';
+    '/js/home.js'='javascript'; '/js/recorded-demo.js'='javascript'; '/judge-evidence.json'='application/json';
     '/js/coordinator.js'='javascript'; '/js/participant.js'='javascript';
     '/auth-config.js'='javascript'
 }
 $archive = [System.IO.Compression.ZipFile]::OpenRead($ArchivePath)
 try {
     foreach ($path in $checks.Keys) {
-        $entry = $archive.GetEntry($path.TrimStart('/'))
+        $entryName = if ($path -eq '/') { 'index.html' } else { $path.TrimStart('/') }
+        $entry = $archive.GetEntry($entryName)
         if (-not $entry) { throw "Validated deployment archive lost $path." }
         $expectedStream = $entry.Open(); $expectedMemory = New-Object System.IO.MemoryStream
         try { $expectedStream.CopyTo($expectedMemory); $expected = $expectedMemory.ToArray() }

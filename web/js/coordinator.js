@@ -41,11 +41,10 @@
     history.replaceState(null, "", "/coordinator.html");
     if (!expected || params.get("state") !== expected || !verifier) throw new Error("Sign-in state check failed. Start login again.");
     sessionStorage.removeItem("pursuit.coord.state"); sessionStorage.removeItem("pursuit.coord.verifier");
-    const response = await fetch(new URL("/oauth2/token", config.cognitoDomain), {method:"POST",
+    const {response,data:token} = await window.PursuitHttp.requestJson(new URL("/oauth2/token", config.cognitoDomain), {method:"POST",
       headers:{"content-type":"application/x-www-form-urlencoded"}, body:new URLSearchParams({grant_type:"authorization_code",
         client_id:config.clientId, code, redirect_uri:callback(), code_verifier:verifier})});
     if (!response.ok) throw new Error(`Cognito token exchange failed (${response.status}).`);
-    const token = await response.json();
     if (!token.access_token) throw new Error("Cognito returned no access token.");
     accessToken = token.access_token; accessExpiresAt = Date.now() + Math.max(0, Number(token.expires_in || 0) - 30) * 1000;
     eventId.value = sessionStorage.getItem("pursuit.coord.event") || eventId.value;
@@ -56,9 +55,8 @@
   async function api(path, options = {}) {
     if (!accessToken) throw new Error("Sign in before making a coordinator request.");
     if (view.expired(accessExpiresAt)) { clearSession("Your sign-in session expired."); throw new Error("Your sign-in session expired. Sign in again."); }
-    const response = await fetch(new URL(path, config.apiBaseUrl), { ...options,
+    const {response,data:body} = await window.PursuitHttp.requestJson(new URL(path, config.apiBaseUrl), { ...options,
       headers:{Authorization:`Bearer ${accessToken}`, ...(options.body ? {"content-type":"application/json"}:{}), ...(options.headers || {})}});
-    let body; try { body = await response.json(); } catch { body = {error:"Invalid API response."}; }
     if (!response.ok) {
       const message = view.failureMessage(response.status, body, response.headers.get("x-amzn-requestid"));
       if (response.status === 401) clearSession(message);

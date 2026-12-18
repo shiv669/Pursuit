@@ -20,13 +20,13 @@ class FrontendPackageTests(unittest.TestCase):
             if name == "judge-evidence.json":
                 content = json.dumps({"recording_type":"REAL_ENGINE_SYNTHETIC_EXECUTION", "execution_mode":"LOCAL_SYNTHETIC", "steps":[{}], "comparison":{"whole":{},"commitment":{},"participant":{}}})
             if name == "index.html":
-                content = '<link rel="stylesheet" href="/css/style.css"><script src="/js/app.js"></script>'
+                content = '<link rel="stylesheet" href="/css/public.css"><a href="/recorded-demo.html">Demo</a><a href="/coordinator.html">Coordinator</a><a href="/participant.html">Participant</a><script src="/js/judge-state.js"></script><script src="/js/http.js"></script><script src="/js/home.js"></script>'
             if name == "coordinator.html":
-                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/presentation.js"></script><script src="/js/coordinator.js"></script>'
+                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/http.js"></script><script src="/js/presentation.js"></script><script src="/js/coordinator.js"></script>'
             if name == "participant.html":
-                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/presentation.js"></script><script src="/js/participant.js"></script>'
+                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/http.js"></script><script src="/js/presentation.js"></script><script src="/js/participant.js"></script>'
             if name == "recorded-demo.html":
-                content = '<link rel="stylesheet" href="/css/judge.css"><script src="/js/recorded-demo.js"></script>'
+                content = '<link rel="stylesheet" href="/css/recorded.css"><a href="/#accepted-plan">Home</a><script src="/js/judge-state.js"></script><script src="/js/http.js"></script><script src="/js/recorded-demo.js"></script>'
             path.write_text(content, encoding="utf-8")
 
     def test_root_zip_paths_and_all_html_references_resolve(self):
@@ -58,6 +58,24 @@ class FrontendPackageTests(unittest.TestCase):
             self.make_site(root)
             (root / "auth-config.js").write_text('window.config = { clientSecret: "no" };', encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "secret or token"):
+                PACKAGER.build_archive(root, Path(temp) / "site.zip")
+
+    def test_public_root_cannot_reference_local_mutation_routes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "web"
+            root.mkdir()
+            self.make_site(root)
+            (root / "index.html").write_text('<a href="/api/action">Try demo</a>', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "local-only endpoint"):
+                PACKAGER.build_archive(root, Path(temp) / "site.zip")
+
+    def test_internal_navigation_target_must_be_in_archive(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "web"
+            root.mkdir()
+            self.make_site(root)
+            (root / "index.html").write_text('<a href="/missing.html">Missing</a>', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "references missing"):
                 PACKAGER.build_archive(root, Path(temp) / "site.zip")
 
 

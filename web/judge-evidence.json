@@ -1,9 +1,9 @@
 {
   "recording_type": "REAL_ENGINE_SYNTHETIC_EXECUTION",
-  "generated_at_utc": "2026-12-18T16:52:24.742355+00:00",
+  "generated_at_utc": "2026-12-18T18:24:03.530019+00:00",
   "execution_mode": "LOCAL_SYNTHETIC",
   "description": "Recorded command processor and benchmark run; not live AWS or authenticated participant activity.",
-  "event_id": "judge-c0068a0193fd",
+  "event_id": "judge-5e58b12023b5",
   "steps": [
     {
       "action": "start",
@@ -11,11 +11,11 @@
       "outcome": {
         "status": "CREATED",
         "plan_version": 1,
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 1
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 1,
         "memberships": {},
         "event": {
@@ -253,8 +253,8 @@
         "alternative_recovery_candidates": [],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           }
@@ -271,11 +271,11 @@
           "ceremony",
           "photos"
         ],
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 2
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 2,
         "memberships": {},
         "event": {
@@ -533,14 +533,14 @@
         "alternative_recovery_candidates": [],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           }
@@ -552,11 +552,11 @@
       "participant": null,
       "outcome": {
         "status": "PROPOSED",
-        "proposal_id": "recovery-76dec04c60",
+        "proposal_id": "recovery-1147b519ff",
         "search_status": "FEASIBLE",
         "explored": 10000,
         "generation": 1,
-        "expires_at_epoch": 1797614544,
+        "expires_at_epoch": 1797620043,
         "changes": [
           "arrival",
           "photos"
@@ -565,11 +565,11 @@
           "photographer",
           "shuttle"
         ],
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 3
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 3,
         "memberships": {},
         "event": {
@@ -822,7 +822,7 @@
         ],
         "proposals": [
           {
-            "proposal_id": "recovery-76dec04c60",
+            "proposal_id": "recovery-1147b519ff",
             "generation": 1,
             "base_plan_version": 1,
             "replacement": {
@@ -1066,25 +1066,25 @@
               "photos"
             ],
             "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "valid_approvals": {
-          "recovery-76dec04c60": []
+          "recovery-1147b519ff": []
         },
         "approvals": {
-          "recovery-76dec04c60": []
+          "recovery-1147b519ff": []
         },
         "approvals_requiring_reconsideration": {
-          "recovery-76dec04c60": [
+          "recovery-1147b519ff": [
             "photographer",
             "shuttle"
           ]
         },
         "alternative_recovery_candidates": [
           {
-            "proposal_id": "recovery-76dec04c60",
+            "proposal_id": "recovery-1147b519ff",
             "generation": 1,
             "base_plan_version": 1,
             "replacement": {
@@ -1328,26 +1328,26 @@
               "photos"
             ],
             "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-b85297a089c444f89f7d7dc8e0322cf3",
+            "at": 1797618243,
+            "command_id": "judge-6871cd30cae2425e94689c9698ccc799",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           }
@@ -1360,12 +1360,12 @@
       "outcome": {
         "status": "APPROVED",
         "participant": "shuttle",
-        "proposal_id": "recovery-76dec04c60",
-        "event_id": "judge-c0068a0193fd",
+        "proposal_id": "recovery-1147b519ff",
+        "event_id": "judge-5e58b12023b5",
         "revision": 4
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 4,
         "memberships": {},
         "event": {
@@ -1618,7 +1618,7 @@
         ],
         "proposals": [
           {
-            "proposal_id": "recovery-76dec04c60",
+            "proposal_id": "recovery-1147b519ff",
             "generation": 1,
             "base_plan_version": 1,
             "replacement": {
@@ -1862,28 +1862,28 @@
               "photos"
             ],
             "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "valid_approvals": {
-          "recovery-76dec04c60": [
+          "recovery-1147b519ff": [
             "shuttle"
           ]
         },
         "approvals": {
-          "recovery-76dec04c60": [
+          "recovery-1147b519ff": [
             "shuttle"
           ]
         },
         "approvals_requiring_reconsideration": {
-          "recovery-76dec04c60": [
+          "recovery-1147b519ff": [
             "photographer"
           ]
         },
         "alternative_recovery_candidates": [
           {
-            "proposal_id": "recovery-76dec04c60",
+            "proposal_id": "recovery-1147b519ff",
             "generation": 1,
             "base_plan_version": 1,
             "replacement": {
@@ -2127,32 +2127,32 @@
               "photos"
             ],
             "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-b85297a089c444f89f7d7dc8e0322cf3",
+            "at": 1797618243,
+            "command_id": "judge-6871cd30cae2425e94689c9698ccc799",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-9fd016c941ab4a11aabdeac51de2d739",
+            "at": 1797618243,
+            "command_id": "judge-55a70ca3937943e88696981b58094539",
             "outcome": "APPROVED",
             "type": "approve"
           }
@@ -2165,12 +2165,12 @@
       "outcome": {
         "status": "APPROVED",
         "participant": "photographer",
-        "proposal_id": "recovery-76dec04c60",
-        "event_id": "judge-c0068a0193fd",
+        "proposal_id": "recovery-1147b519ff",
+        "event_id": "judge-5e58b12023b5",
         "revision": 5
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 5,
         "memberships": {},
         "event": {
@@ -2423,7 +2423,7 @@
         ],
         "proposals": [
           {
-            "proposal_id": "recovery-76dec04c60",
+            "proposal_id": "recovery-1147b519ff",
             "generation": 1,
             "base_plan_version": 1,
             "replacement": {
@@ -2667,28 +2667,28 @@
               "photos"
             ],
             "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "valid_approvals": {
-          "recovery-76dec04c60": [
+          "recovery-1147b519ff": [
             "photographer",
             "shuttle"
           ]
         },
         "approvals": {
-          "recovery-76dec04c60": [
+          "recovery-1147b519ff": [
             "photographer",
             "shuttle"
           ]
         },
         "approvals_requiring_reconsideration": {
-          "recovery-76dec04c60": []
+          "recovery-1147b519ff": []
         },
         "alternative_recovery_candidates": [
           {
-            "proposal_id": "recovery-76dec04c60",
+            "proposal_id": "recovery-1147b519ff",
             "generation": 1,
             "base_plan_version": 1,
             "replacement": {
@@ -2932,38 +2932,38 @@
               "photos"
             ],
             "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-b85297a089c444f89f7d7dc8e0322cf3",
+            "at": 1797618243,
+            "command_id": "judge-6871cd30cae2425e94689c9698ccc799",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-9fd016c941ab4a11aabdeac51de2d739",
+            "at": 1797618243,
+            "command_id": "judge-55a70ca3937943e88696981b58094539",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-a4a0cc58ee674a3c94e855aab49c47d9",
+            "at": 1797618243,
+            "command_id": "judge-17bc137565224bca91d31ab7c14c643e",
             "outcome": "APPROVED",
             "type": "approve"
           }
@@ -2980,11 +2980,11 @@
           "ceremony",
           "photos"
         ],
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 6
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 6,
         "memberships": {},
         "event": {
@@ -3256,7 +3256,7 @@
         ],
         "proposals": [
           {
-            "proposal_id": "recovery-76dec04c60",
+            "proposal_id": "recovery-1147b519ff",
             "generation": 1,
             "base_plan_version": 1,
             "replacement": {
@@ -3500,57 +3500,57 @@
               "photos"
             ],
             "state": "SUPERSEDED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "valid_approvals": {
-          "recovery-76dec04c60": []
+          "recovery-1147b519ff": []
         },
         "approvals": {
-          "recovery-76dec04c60": [
+          "recovery-1147b519ff": [
             "photographer",
             "shuttle"
           ]
         },
         "approvals_requiring_reconsideration": {
-          "recovery-76dec04c60": []
+          "recovery-1147b519ff": []
         },
         "alternative_recovery_candidates": [],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-b85297a089c444f89f7d7dc8e0322cf3",
+            "at": 1797618243,
+            "command_id": "judge-6871cd30cae2425e94689c9698ccc799",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-9fd016c941ab4a11aabdeac51de2d739",
+            "at": 1797618243,
+            "command_id": "judge-55a70ca3937943e88696981b58094539",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-a4a0cc58ee674a3c94e855aab49c47d9",
+            "at": 1797618243,
+            "command_id": "judge-17bc137565224bca91d31ab7c14c643e",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-ba7c0ba2ce454642803a966cdcf42d2c",
+            "at": 1797618243,
+            "command_id": "judge-9b29d673a6644b35a07c1bb3428ed70c",
             "outcome": "RECORDED",
             "type": "record_disruption"
           }
@@ -3562,11 +3562,11 @@
       "participant": null,
       "outcome": {
         "status": "PROPOSED",
-        "proposal_id": "recovery-5c20c2acd1",
+        "proposal_id": "recovery-983063e0d0",
         "search_status": "FEASIBLE",
         "explored": 10000,
         "generation": 2,
-        "expires_at_epoch": 1797614544,
+        "expires_at_epoch": 1797620043,
         "changes": [
           "arrival",
           "photos"
@@ -3575,11 +3575,11 @@
           "photographer",
           "shuttle"
         ],
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 7
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 7,
         "memberships": {},
         "event": {
@@ -3851,256 +3851,7 @@
         ],
         "proposals": [
           {
-            "proposal_id": "recovery-5c20c2acd1",
-            "generation": 2,
-            "base_plan_version": 1,
-            "replacement": {
-              "version": 2,
-              "commitments": [
-                {
-                  "commitment_id": "arrival",
-                  "version": 2,
-                  "start": 935,
-                  "duration": 20,
-                  "participant": "shuttle",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "photos",
-                  "version": 2,
-                  "start": 960,
-                  "duration": 20,
-                  "participant": "photographer",
-                  "dependencies": [
-                    "arrival"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": "photographer"
-                },
-                {
-                  "commitment_id": "ceremony",
-                  "version": 1,
-                  "start": 990,
-                  "duration": 15,
-                  "participant": "coordinator",
-                  "dependencies": [
-                    "photos"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "catering",
-                  "version": 1,
-                  "start": 1100,
-                  "duration": 30,
-                  "participant": "caterer",
-                  "dependencies": [],
-                  "state": "STARTED",
-                  "resource": "kitchen"
-                },
-                {
-                  "commitment_id": "speeches",
-                  "version": 1,
-                  "start": 1130,
-                  "duration": 15,
-                  "participant": "couple",
-                  "dependencies": [
-                    "catering"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "teardown",
-                  "version": 1,
-                  "start": 1200,
-                  "duration": 10,
-                  "participant": "venue_manager",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": "venue"
-                }
-              ]
-            },
-            "changes": [
-              {
-                "commitment_id": "arrival",
-                "before_version": 1,
-                "before_start": 900,
-                "after_start": 935,
-                "participant": "shuttle",
-                "before_resource": null,
-                "after_resource": null
-              },
-              {
-                "commitment_id": "photos",
-                "before_version": 1,
-                "before_start": 920,
-                "after_start": 960,
-                "participant": "photographer",
-                "before_resource": "photographer",
-                "after_resource": "photographer"
-              }
-            ],
-            "requirements": [
-              {
-                "participant": "photographer",
-                "changes": [
-                  {
-                    "commitment_id": "photos",
-                    "before_version": 1,
-                    "before_start": 920,
-                    "after_start": 960,
-                    "participant": "photographer",
-                    "before_resource": "photographer",
-                    "after_resource": "photographer"
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ],
-                  [
-                    "photos",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:photographer",
-                    1
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "resource:photographer",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ],
-                  [
-                    "window:photos",
-                    2
-                  ]
-                ],
-                "content_hash": "7bb84fb00a4b2ff2b254914f9763604c7b4b98aff90de4237156e15a4a297342"
-              },
-              {
-                "participant": "shuttle",
-                "changes": [
-                  {
-                    "commitment_id": "arrival",
-                    "before_version": 1,
-                    "before_start": 900,
-                    "after_start": 935,
-                    "participant": "shuttle",
-                    "before_resource": null,
-                    "after_resource": null
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ]
-                ],
-                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
-              }
-            ],
-            "dependencies": [
-              [
-                "arrival",
-                [
-                  "observed:arrival",
-                  "participant:shuttle",
-                  "window:arrival"
-                ]
-              ],
-              [
-                "catering",
-                [
-                  "participant:caterer",
-                  "protected:catering",
-                  "resource:kitchen",
-                  "window:catering"
-                ]
-              ],
-              [
-                "ceremony",
-                [
-                  "observed:arrival",
-                  "participant:coordinator",
-                  "photos",
-                  "window:ceremony",
-                  "window:photos"
-                ]
-              ],
-              [
-                "photos",
-                [
-                  "arrival",
-                  "observed:arrival",
-                  "participant:photographer",
-                  "resource:photographer",
-                  "window:photos"
-                ]
-              ],
-              [
-                "speeches",
-                [
-                  "catering",
-                  "participant:couple",
-                  "protected:speeches",
-                  "window:speeches"
-                ]
-              ],
-              [
-                "teardown",
-                [
-                  "participant:venue_manager",
-                  "protected:teardown",
-                  "resource:venue",
-                  "window:teardown"
-                ]
-              ]
-            ],
-            "resolves_blocked": [
-              "arrival",
-              "ceremony",
-              "photos"
-            ],
-            "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
-            "workflow_status": "NOT_CONFIGURED"
-          },
-          {
-            "proposal_id": "recovery-76dec04c60",
+            "proposal_id": "recovery-1147b519ff",
             "generation": 1,
             "base_plan_version": 1,
             "replacement": {
@@ -4344,34 +4095,11 @@
               "photos"
             ],
             "state": "SUPERSEDED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
-          }
-        ],
-        "valid_approvals": {
-          "recovery-5c20c2acd1": [
-            "shuttle"
-          ],
-          "recovery-76dec04c60": []
-        },
-        "approvals": {
-          "recovery-5c20c2acd1": [
-            "shuttle"
-          ],
-          "recovery-76dec04c60": [
-            "photographer",
-            "shuttle"
-          ]
-        },
-        "approvals_requiring_reconsideration": {
-          "recovery-5c20c2acd1": [
-            "photographer"
-          ],
-          "recovery-76dec04c60": []
-        },
-        "alternative_recovery_candidates": [
+          },
           {
-            "proposal_id": "recovery-5c20c2acd1",
+            "proposal_id": "recovery-983063e0d0",
             "generation": 2,
             "base_plan_version": 1,
             "replacement": {
@@ -4616,50 +4344,322 @@
               "photos"
             ],
             "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
+            "workflow_status": "NOT_CONFIGURED"
+          }
+        ],
+        "valid_approvals": {
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": [
+            "shuttle"
+          ]
+        },
+        "approvals": {
+          "recovery-1147b519ff": [
+            "photographer",
+            "shuttle"
+          ],
+          "recovery-983063e0d0": [
+            "shuttle"
+          ]
+        },
+        "approvals_requiring_reconsideration": {
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": [
+            "photographer"
+          ]
+        },
+        "alternative_recovery_candidates": [
+          {
+            "proposal_id": "recovery-983063e0d0",
+            "generation": 2,
+            "base_plan_version": 1,
+            "replacement": {
+              "version": 2,
+              "commitments": [
+                {
+                  "commitment_id": "arrival",
+                  "version": 2,
+                  "start": 935,
+                  "duration": 20,
+                  "participant": "shuttle",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "photos",
+                  "version": 2,
+                  "start": 960,
+                  "duration": 20,
+                  "participant": "photographer",
+                  "dependencies": [
+                    "arrival"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": "photographer"
+                },
+                {
+                  "commitment_id": "ceremony",
+                  "version": 1,
+                  "start": 990,
+                  "duration": 15,
+                  "participant": "coordinator",
+                  "dependencies": [
+                    "photos"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "catering",
+                  "version": 1,
+                  "start": 1100,
+                  "duration": 30,
+                  "participant": "caterer",
+                  "dependencies": [],
+                  "state": "STARTED",
+                  "resource": "kitchen"
+                },
+                {
+                  "commitment_id": "speeches",
+                  "version": 1,
+                  "start": 1130,
+                  "duration": 15,
+                  "participant": "couple",
+                  "dependencies": [
+                    "catering"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "teardown",
+                  "version": 1,
+                  "start": 1200,
+                  "duration": 10,
+                  "participant": "venue_manager",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": "venue"
+                }
+              ]
+            },
+            "changes": [
+              {
+                "commitment_id": "arrival",
+                "before_version": 1,
+                "before_start": 900,
+                "after_start": 935,
+                "participant": "shuttle",
+                "before_resource": null,
+                "after_resource": null
+              },
+              {
+                "commitment_id": "photos",
+                "before_version": 1,
+                "before_start": 920,
+                "after_start": 960,
+                "participant": "photographer",
+                "before_resource": "photographer",
+                "after_resource": "photographer"
+              }
+            ],
+            "requirements": [
+              {
+                "participant": "photographer",
+                "changes": [
+                  {
+                    "commitment_id": "photos",
+                    "before_version": 1,
+                    "before_start": 920,
+                    "after_start": 960,
+                    "participant": "photographer",
+                    "before_resource": "photographer",
+                    "after_resource": "photographer"
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ],
+                  [
+                    "photos",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:photographer",
+                    1
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "resource:photographer",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ],
+                  [
+                    "window:photos",
+                    2
+                  ]
+                ],
+                "content_hash": "7bb84fb00a4b2ff2b254914f9763604c7b4b98aff90de4237156e15a4a297342"
+              },
+              {
+                "participant": "shuttle",
+                "changes": [
+                  {
+                    "commitment_id": "arrival",
+                    "before_version": 1,
+                    "before_start": 900,
+                    "after_start": 935,
+                    "participant": "shuttle",
+                    "before_resource": null,
+                    "after_resource": null
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ]
+                ],
+                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
+              }
+            ],
+            "dependencies": [
+              [
+                "arrival",
+                [
+                  "observed:arrival",
+                  "participant:shuttle",
+                  "window:arrival"
+                ]
+              ],
+              [
+                "catering",
+                [
+                  "participant:caterer",
+                  "protected:catering",
+                  "resource:kitchen",
+                  "window:catering"
+                ]
+              ],
+              [
+                "ceremony",
+                [
+                  "observed:arrival",
+                  "participant:coordinator",
+                  "photos",
+                  "window:ceremony",
+                  "window:photos"
+                ]
+              ],
+              [
+                "photos",
+                [
+                  "arrival",
+                  "observed:arrival",
+                  "participant:photographer",
+                  "resource:photographer",
+                  "window:photos"
+                ]
+              ],
+              [
+                "speeches",
+                [
+                  "catering",
+                  "participant:couple",
+                  "protected:speeches",
+                  "window:speeches"
+                ]
+              ],
+              [
+                "teardown",
+                [
+                  "participant:venue_manager",
+                  "protected:teardown",
+                  "resource:venue",
+                  "window:teardown"
+                ]
+              ]
+            ],
+            "resolves_blocked": [
+              "arrival",
+              "ceremony",
+              "photos"
+            ],
+            "state": "PROPOSED",
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-b85297a089c444f89f7d7dc8e0322cf3",
+            "at": 1797618243,
+            "command_id": "judge-6871cd30cae2425e94689c9698ccc799",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-9fd016c941ab4a11aabdeac51de2d739",
+            "at": 1797618243,
+            "command_id": "judge-55a70ca3937943e88696981b58094539",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-a4a0cc58ee674a3c94e855aab49c47d9",
+            "at": 1797618243,
+            "command_id": "judge-17bc137565224bca91d31ab7c14c643e",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-ba7c0ba2ce454642803a966cdcf42d2c",
+            "at": 1797618243,
+            "command_id": "judge-9b29d673a6644b35a07c1bb3428ed70c",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-6bdab049c796408981aeaeebcc7fb51b",
+            "at": 1797618243,
+            "command_id": "judge-6381647843fb4110969dd1e5b42d09c6",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           }
@@ -4672,11 +4672,11 @@
       "outcome": {
         "status": "REJECTED",
         "reason": "superseded or inactive proposal",
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 7
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 7,
         "memberships": {},
         "event": {
@@ -4948,256 +4948,7 @@
         ],
         "proposals": [
           {
-            "proposal_id": "recovery-5c20c2acd1",
-            "generation": 2,
-            "base_plan_version": 1,
-            "replacement": {
-              "version": 2,
-              "commitments": [
-                {
-                  "commitment_id": "arrival",
-                  "version": 2,
-                  "start": 935,
-                  "duration": 20,
-                  "participant": "shuttle",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "photos",
-                  "version": 2,
-                  "start": 960,
-                  "duration": 20,
-                  "participant": "photographer",
-                  "dependencies": [
-                    "arrival"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": "photographer"
-                },
-                {
-                  "commitment_id": "ceremony",
-                  "version": 1,
-                  "start": 990,
-                  "duration": 15,
-                  "participant": "coordinator",
-                  "dependencies": [
-                    "photos"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "catering",
-                  "version": 1,
-                  "start": 1100,
-                  "duration": 30,
-                  "participant": "caterer",
-                  "dependencies": [],
-                  "state": "STARTED",
-                  "resource": "kitchen"
-                },
-                {
-                  "commitment_id": "speeches",
-                  "version": 1,
-                  "start": 1130,
-                  "duration": 15,
-                  "participant": "couple",
-                  "dependencies": [
-                    "catering"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "teardown",
-                  "version": 1,
-                  "start": 1200,
-                  "duration": 10,
-                  "participant": "venue_manager",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": "venue"
-                }
-              ]
-            },
-            "changes": [
-              {
-                "commitment_id": "arrival",
-                "before_version": 1,
-                "before_start": 900,
-                "after_start": 935,
-                "participant": "shuttle",
-                "before_resource": null,
-                "after_resource": null
-              },
-              {
-                "commitment_id": "photos",
-                "before_version": 1,
-                "before_start": 920,
-                "after_start": 960,
-                "participant": "photographer",
-                "before_resource": "photographer",
-                "after_resource": "photographer"
-              }
-            ],
-            "requirements": [
-              {
-                "participant": "photographer",
-                "changes": [
-                  {
-                    "commitment_id": "photos",
-                    "before_version": 1,
-                    "before_start": 920,
-                    "after_start": 960,
-                    "participant": "photographer",
-                    "before_resource": "photographer",
-                    "after_resource": "photographer"
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ],
-                  [
-                    "photos",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:photographer",
-                    1
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "resource:photographer",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ],
-                  [
-                    "window:photos",
-                    2
-                  ]
-                ],
-                "content_hash": "7bb84fb00a4b2ff2b254914f9763604c7b4b98aff90de4237156e15a4a297342"
-              },
-              {
-                "participant": "shuttle",
-                "changes": [
-                  {
-                    "commitment_id": "arrival",
-                    "before_version": 1,
-                    "before_start": 900,
-                    "after_start": 935,
-                    "participant": "shuttle",
-                    "before_resource": null,
-                    "after_resource": null
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ]
-                ],
-                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
-              }
-            ],
-            "dependencies": [
-              [
-                "arrival",
-                [
-                  "observed:arrival",
-                  "participant:shuttle",
-                  "window:arrival"
-                ]
-              ],
-              [
-                "catering",
-                [
-                  "participant:caterer",
-                  "protected:catering",
-                  "resource:kitchen",
-                  "window:catering"
-                ]
-              ],
-              [
-                "ceremony",
-                [
-                  "observed:arrival",
-                  "participant:coordinator",
-                  "photos",
-                  "window:ceremony",
-                  "window:photos"
-                ]
-              ],
-              [
-                "photos",
-                [
-                  "arrival",
-                  "observed:arrival",
-                  "participant:photographer",
-                  "resource:photographer",
-                  "window:photos"
-                ]
-              ],
-              [
-                "speeches",
-                [
-                  "catering",
-                  "participant:couple",
-                  "protected:speeches",
-                  "window:speeches"
-                ]
-              ],
-              [
-                "teardown",
-                [
-                  "participant:venue_manager",
-                  "protected:teardown",
-                  "resource:venue",
-                  "window:teardown"
-                ]
-              ]
-            ],
-            "resolves_blocked": [
-              "arrival",
-              "ceremony",
-              "photos"
-            ],
-            "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
-            "workflow_status": "NOT_CONFIGURED"
-          },
-          {
-            "proposal_id": "recovery-76dec04c60",
+            "proposal_id": "recovery-1147b519ff",
             "generation": 1,
             "base_plan_version": 1,
             "replacement": {
@@ -5441,34 +5192,11 @@
               "photos"
             ],
             "state": "SUPERSEDED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
-          }
-        ],
-        "valid_approvals": {
-          "recovery-5c20c2acd1": [
-            "shuttle"
-          ],
-          "recovery-76dec04c60": []
-        },
-        "approvals": {
-          "recovery-5c20c2acd1": [
-            "shuttle"
-          ],
-          "recovery-76dec04c60": [
-            "photographer",
-            "shuttle"
-          ]
-        },
-        "approvals_requiring_reconsideration": {
-          "recovery-5c20c2acd1": [
-            "photographer"
-          ],
-          "recovery-76dec04c60": []
-        },
-        "alternative_recovery_candidates": [
+          },
           {
-            "proposal_id": "recovery-5c20c2acd1",
+            "proposal_id": "recovery-983063e0d0",
             "generation": 2,
             "base_plan_version": 1,
             "replacement": {
@@ -5713,50 +5441,322 @@
               "photos"
             ],
             "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
+            "workflow_status": "NOT_CONFIGURED"
+          }
+        ],
+        "valid_approvals": {
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": [
+            "shuttle"
+          ]
+        },
+        "approvals": {
+          "recovery-1147b519ff": [
+            "photographer",
+            "shuttle"
+          ],
+          "recovery-983063e0d0": [
+            "shuttle"
+          ]
+        },
+        "approvals_requiring_reconsideration": {
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": [
+            "photographer"
+          ]
+        },
+        "alternative_recovery_candidates": [
+          {
+            "proposal_id": "recovery-983063e0d0",
+            "generation": 2,
+            "base_plan_version": 1,
+            "replacement": {
+              "version": 2,
+              "commitments": [
+                {
+                  "commitment_id": "arrival",
+                  "version": 2,
+                  "start": 935,
+                  "duration": 20,
+                  "participant": "shuttle",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "photos",
+                  "version": 2,
+                  "start": 960,
+                  "duration": 20,
+                  "participant": "photographer",
+                  "dependencies": [
+                    "arrival"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": "photographer"
+                },
+                {
+                  "commitment_id": "ceremony",
+                  "version": 1,
+                  "start": 990,
+                  "duration": 15,
+                  "participant": "coordinator",
+                  "dependencies": [
+                    "photos"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "catering",
+                  "version": 1,
+                  "start": 1100,
+                  "duration": 30,
+                  "participant": "caterer",
+                  "dependencies": [],
+                  "state": "STARTED",
+                  "resource": "kitchen"
+                },
+                {
+                  "commitment_id": "speeches",
+                  "version": 1,
+                  "start": 1130,
+                  "duration": 15,
+                  "participant": "couple",
+                  "dependencies": [
+                    "catering"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "teardown",
+                  "version": 1,
+                  "start": 1200,
+                  "duration": 10,
+                  "participant": "venue_manager",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": "venue"
+                }
+              ]
+            },
+            "changes": [
+              {
+                "commitment_id": "arrival",
+                "before_version": 1,
+                "before_start": 900,
+                "after_start": 935,
+                "participant": "shuttle",
+                "before_resource": null,
+                "after_resource": null
+              },
+              {
+                "commitment_id": "photos",
+                "before_version": 1,
+                "before_start": 920,
+                "after_start": 960,
+                "participant": "photographer",
+                "before_resource": "photographer",
+                "after_resource": "photographer"
+              }
+            ],
+            "requirements": [
+              {
+                "participant": "photographer",
+                "changes": [
+                  {
+                    "commitment_id": "photos",
+                    "before_version": 1,
+                    "before_start": 920,
+                    "after_start": 960,
+                    "participant": "photographer",
+                    "before_resource": "photographer",
+                    "after_resource": "photographer"
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ],
+                  [
+                    "photos",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:photographer",
+                    1
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "resource:photographer",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ],
+                  [
+                    "window:photos",
+                    2
+                  ]
+                ],
+                "content_hash": "7bb84fb00a4b2ff2b254914f9763604c7b4b98aff90de4237156e15a4a297342"
+              },
+              {
+                "participant": "shuttle",
+                "changes": [
+                  {
+                    "commitment_id": "arrival",
+                    "before_version": 1,
+                    "before_start": 900,
+                    "after_start": 935,
+                    "participant": "shuttle",
+                    "before_resource": null,
+                    "after_resource": null
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ]
+                ],
+                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
+              }
+            ],
+            "dependencies": [
+              [
+                "arrival",
+                [
+                  "observed:arrival",
+                  "participant:shuttle",
+                  "window:arrival"
+                ]
+              ],
+              [
+                "catering",
+                [
+                  "participant:caterer",
+                  "protected:catering",
+                  "resource:kitchen",
+                  "window:catering"
+                ]
+              ],
+              [
+                "ceremony",
+                [
+                  "observed:arrival",
+                  "participant:coordinator",
+                  "photos",
+                  "window:ceremony",
+                  "window:photos"
+                ]
+              ],
+              [
+                "photos",
+                [
+                  "arrival",
+                  "observed:arrival",
+                  "participant:photographer",
+                  "resource:photographer",
+                  "window:photos"
+                ]
+              ],
+              [
+                "speeches",
+                [
+                  "catering",
+                  "participant:couple",
+                  "protected:speeches",
+                  "window:speeches"
+                ]
+              ],
+              [
+                "teardown",
+                [
+                  "participant:venue_manager",
+                  "protected:teardown",
+                  "resource:venue",
+                  "window:teardown"
+                ]
+              ]
+            ],
+            "resolves_blocked": [
+              "arrival",
+              "ceremony",
+              "photos"
+            ],
+            "state": "PROPOSED",
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-b85297a089c444f89f7d7dc8e0322cf3",
+            "at": 1797618243,
+            "command_id": "judge-6871cd30cae2425e94689c9698ccc799",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-9fd016c941ab4a11aabdeac51de2d739",
+            "at": 1797618243,
+            "command_id": "judge-55a70ca3937943e88696981b58094539",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-a4a0cc58ee674a3c94e855aab49c47d9",
+            "at": 1797618243,
+            "command_id": "judge-17bc137565224bca91d31ab7c14c643e",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-ba7c0ba2ce454642803a966cdcf42d2c",
+            "at": 1797618243,
+            "command_id": "judge-9b29d673a6644b35a07c1bb3428ed70c",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-6bdab049c796408981aeaeebcc7fb51b",
+            "at": 1797618243,
+            "command_id": "judge-6381647843fb4110969dd1e5b42d09c6",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           }
@@ -5769,11 +5769,11 @@
       "outcome": {
         "status": "REJECTED",
         "reason": "required approvals missing or invalid",
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 7
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 7,
         "memberships": {},
         "event": {
@@ -6045,256 +6045,7 @@
         ],
         "proposals": [
           {
-            "proposal_id": "recovery-5c20c2acd1",
-            "generation": 2,
-            "base_plan_version": 1,
-            "replacement": {
-              "version": 2,
-              "commitments": [
-                {
-                  "commitment_id": "arrival",
-                  "version": 2,
-                  "start": 935,
-                  "duration": 20,
-                  "participant": "shuttle",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "photos",
-                  "version": 2,
-                  "start": 960,
-                  "duration": 20,
-                  "participant": "photographer",
-                  "dependencies": [
-                    "arrival"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": "photographer"
-                },
-                {
-                  "commitment_id": "ceremony",
-                  "version": 1,
-                  "start": 990,
-                  "duration": 15,
-                  "participant": "coordinator",
-                  "dependencies": [
-                    "photos"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "catering",
-                  "version": 1,
-                  "start": 1100,
-                  "duration": 30,
-                  "participant": "caterer",
-                  "dependencies": [],
-                  "state": "STARTED",
-                  "resource": "kitchen"
-                },
-                {
-                  "commitment_id": "speeches",
-                  "version": 1,
-                  "start": 1130,
-                  "duration": 15,
-                  "participant": "couple",
-                  "dependencies": [
-                    "catering"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "teardown",
-                  "version": 1,
-                  "start": 1200,
-                  "duration": 10,
-                  "participant": "venue_manager",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": "venue"
-                }
-              ]
-            },
-            "changes": [
-              {
-                "commitment_id": "arrival",
-                "before_version": 1,
-                "before_start": 900,
-                "after_start": 935,
-                "participant": "shuttle",
-                "before_resource": null,
-                "after_resource": null
-              },
-              {
-                "commitment_id": "photos",
-                "before_version": 1,
-                "before_start": 920,
-                "after_start": 960,
-                "participant": "photographer",
-                "before_resource": "photographer",
-                "after_resource": "photographer"
-              }
-            ],
-            "requirements": [
-              {
-                "participant": "photographer",
-                "changes": [
-                  {
-                    "commitment_id": "photos",
-                    "before_version": 1,
-                    "before_start": 920,
-                    "after_start": 960,
-                    "participant": "photographer",
-                    "before_resource": "photographer",
-                    "after_resource": "photographer"
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ],
-                  [
-                    "photos",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:photographer",
-                    1
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "resource:photographer",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ],
-                  [
-                    "window:photos",
-                    2
-                  ]
-                ],
-                "content_hash": "7bb84fb00a4b2ff2b254914f9763604c7b4b98aff90de4237156e15a4a297342"
-              },
-              {
-                "participant": "shuttle",
-                "changes": [
-                  {
-                    "commitment_id": "arrival",
-                    "before_version": 1,
-                    "before_start": 900,
-                    "after_start": 935,
-                    "participant": "shuttle",
-                    "before_resource": null,
-                    "after_resource": null
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ]
-                ],
-                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
-              }
-            ],
-            "dependencies": [
-              [
-                "arrival",
-                [
-                  "observed:arrival",
-                  "participant:shuttle",
-                  "window:arrival"
-                ]
-              ],
-              [
-                "catering",
-                [
-                  "participant:caterer",
-                  "protected:catering",
-                  "resource:kitchen",
-                  "window:catering"
-                ]
-              ],
-              [
-                "ceremony",
-                [
-                  "observed:arrival",
-                  "participant:coordinator",
-                  "photos",
-                  "window:ceremony",
-                  "window:photos"
-                ]
-              ],
-              [
-                "photos",
-                [
-                  "arrival",
-                  "observed:arrival",
-                  "participant:photographer",
-                  "resource:photographer",
-                  "window:photos"
-                ]
-              ],
-              [
-                "speeches",
-                [
-                  "catering",
-                  "participant:couple",
-                  "protected:speeches",
-                  "window:speeches"
-                ]
-              ],
-              [
-                "teardown",
-                [
-                  "participant:venue_manager",
-                  "protected:teardown",
-                  "resource:venue",
-                  "window:teardown"
-                ]
-              ]
-            ],
-            "resolves_blocked": [
-              "arrival",
-              "ceremony",
-              "photos"
-            ],
-            "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
-            "workflow_status": "NOT_CONFIGURED"
-          },
-          {
-            "proposal_id": "recovery-76dec04c60",
+            "proposal_id": "recovery-1147b519ff",
             "generation": 1,
             "base_plan_version": 1,
             "replacement": {
@@ -6538,34 +6289,11 @@
               "photos"
             ],
             "state": "SUPERSEDED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
-          }
-        ],
-        "valid_approvals": {
-          "recovery-5c20c2acd1": [
-            "shuttle"
-          ],
-          "recovery-76dec04c60": []
-        },
-        "approvals": {
-          "recovery-5c20c2acd1": [
-            "shuttle"
-          ],
-          "recovery-76dec04c60": [
-            "photographer",
-            "shuttle"
-          ]
-        },
-        "approvals_requiring_reconsideration": {
-          "recovery-5c20c2acd1": [
-            "photographer"
-          ],
-          "recovery-76dec04c60": []
-        },
-        "alternative_recovery_candidates": [
+          },
           {
-            "proposal_id": "recovery-5c20c2acd1",
+            "proposal_id": "recovery-983063e0d0",
             "generation": 2,
             "base_plan_version": 1,
             "replacement": {
@@ -6810,50 +6538,322 @@
               "photos"
             ],
             "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
+            "workflow_status": "NOT_CONFIGURED"
+          }
+        ],
+        "valid_approvals": {
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": [
+            "shuttle"
+          ]
+        },
+        "approvals": {
+          "recovery-1147b519ff": [
+            "photographer",
+            "shuttle"
+          ],
+          "recovery-983063e0d0": [
+            "shuttle"
+          ]
+        },
+        "approvals_requiring_reconsideration": {
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": [
+            "photographer"
+          ]
+        },
+        "alternative_recovery_candidates": [
+          {
+            "proposal_id": "recovery-983063e0d0",
+            "generation": 2,
+            "base_plan_version": 1,
+            "replacement": {
+              "version": 2,
+              "commitments": [
+                {
+                  "commitment_id": "arrival",
+                  "version": 2,
+                  "start": 935,
+                  "duration": 20,
+                  "participant": "shuttle",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "photos",
+                  "version": 2,
+                  "start": 960,
+                  "duration": 20,
+                  "participant": "photographer",
+                  "dependencies": [
+                    "arrival"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": "photographer"
+                },
+                {
+                  "commitment_id": "ceremony",
+                  "version": 1,
+                  "start": 990,
+                  "duration": 15,
+                  "participant": "coordinator",
+                  "dependencies": [
+                    "photos"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "catering",
+                  "version": 1,
+                  "start": 1100,
+                  "duration": 30,
+                  "participant": "caterer",
+                  "dependencies": [],
+                  "state": "STARTED",
+                  "resource": "kitchen"
+                },
+                {
+                  "commitment_id": "speeches",
+                  "version": 1,
+                  "start": 1130,
+                  "duration": 15,
+                  "participant": "couple",
+                  "dependencies": [
+                    "catering"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "teardown",
+                  "version": 1,
+                  "start": 1200,
+                  "duration": 10,
+                  "participant": "venue_manager",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": "venue"
+                }
+              ]
+            },
+            "changes": [
+              {
+                "commitment_id": "arrival",
+                "before_version": 1,
+                "before_start": 900,
+                "after_start": 935,
+                "participant": "shuttle",
+                "before_resource": null,
+                "after_resource": null
+              },
+              {
+                "commitment_id": "photos",
+                "before_version": 1,
+                "before_start": 920,
+                "after_start": 960,
+                "participant": "photographer",
+                "before_resource": "photographer",
+                "after_resource": "photographer"
+              }
+            ],
+            "requirements": [
+              {
+                "participant": "photographer",
+                "changes": [
+                  {
+                    "commitment_id": "photos",
+                    "before_version": 1,
+                    "before_start": 920,
+                    "after_start": 960,
+                    "participant": "photographer",
+                    "before_resource": "photographer",
+                    "after_resource": "photographer"
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ],
+                  [
+                    "photos",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:photographer",
+                    1
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "resource:photographer",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ],
+                  [
+                    "window:photos",
+                    2
+                  ]
+                ],
+                "content_hash": "7bb84fb00a4b2ff2b254914f9763604c7b4b98aff90de4237156e15a4a297342"
+              },
+              {
+                "participant": "shuttle",
+                "changes": [
+                  {
+                    "commitment_id": "arrival",
+                    "before_version": 1,
+                    "before_start": 900,
+                    "after_start": 935,
+                    "participant": "shuttle",
+                    "before_resource": null,
+                    "after_resource": null
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ]
+                ],
+                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
+              }
+            ],
+            "dependencies": [
+              [
+                "arrival",
+                [
+                  "observed:arrival",
+                  "participant:shuttle",
+                  "window:arrival"
+                ]
+              ],
+              [
+                "catering",
+                [
+                  "participant:caterer",
+                  "protected:catering",
+                  "resource:kitchen",
+                  "window:catering"
+                ]
+              ],
+              [
+                "ceremony",
+                [
+                  "observed:arrival",
+                  "participant:coordinator",
+                  "photos",
+                  "window:ceremony",
+                  "window:photos"
+                ]
+              ],
+              [
+                "photos",
+                [
+                  "arrival",
+                  "observed:arrival",
+                  "participant:photographer",
+                  "resource:photographer",
+                  "window:photos"
+                ]
+              ],
+              [
+                "speeches",
+                [
+                  "catering",
+                  "participant:couple",
+                  "protected:speeches",
+                  "window:speeches"
+                ]
+              ],
+              [
+                "teardown",
+                [
+                  "participant:venue_manager",
+                  "protected:teardown",
+                  "resource:venue",
+                  "window:teardown"
+                ]
+              ]
+            ],
+            "resolves_blocked": [
+              "arrival",
+              "ceremony",
+              "photos"
+            ],
+            "state": "PROPOSED",
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-b85297a089c444f89f7d7dc8e0322cf3",
+            "at": 1797618243,
+            "command_id": "judge-6871cd30cae2425e94689c9698ccc799",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-9fd016c941ab4a11aabdeac51de2d739",
+            "at": 1797618243,
+            "command_id": "judge-55a70ca3937943e88696981b58094539",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-a4a0cc58ee674a3c94e855aab49c47d9",
+            "at": 1797618243,
+            "command_id": "judge-17bc137565224bca91d31ab7c14c643e",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-ba7c0ba2ce454642803a966cdcf42d2c",
+            "at": 1797618243,
+            "command_id": "judge-9b29d673a6644b35a07c1bb3428ed70c",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-6bdab049c796408981aeaeebcc7fb51b",
+            "at": 1797618243,
+            "command_id": "judge-6381647843fb4110969dd1e5b42d09c6",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           }
@@ -6866,12 +6866,12 @@
       "outcome": {
         "status": "APPROVED",
         "participant": "photographer",
-        "proposal_id": "recovery-5c20c2acd1",
-        "event_id": "judge-c0068a0193fd",
+        "proposal_id": "recovery-983063e0d0",
+        "event_id": "judge-5e58b12023b5",
         "revision": 8
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 8,
         "memberships": {},
         "event": {
@@ -7143,256 +7143,7 @@
         ],
         "proposals": [
           {
-            "proposal_id": "recovery-5c20c2acd1",
-            "generation": 2,
-            "base_plan_version": 1,
-            "replacement": {
-              "version": 2,
-              "commitments": [
-                {
-                  "commitment_id": "arrival",
-                  "version": 2,
-                  "start": 935,
-                  "duration": 20,
-                  "participant": "shuttle",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "photos",
-                  "version": 2,
-                  "start": 960,
-                  "duration": 20,
-                  "participant": "photographer",
-                  "dependencies": [
-                    "arrival"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": "photographer"
-                },
-                {
-                  "commitment_id": "ceremony",
-                  "version": 1,
-                  "start": 990,
-                  "duration": 15,
-                  "participant": "coordinator",
-                  "dependencies": [
-                    "photos"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "catering",
-                  "version": 1,
-                  "start": 1100,
-                  "duration": 30,
-                  "participant": "caterer",
-                  "dependencies": [],
-                  "state": "STARTED",
-                  "resource": "kitchen"
-                },
-                {
-                  "commitment_id": "speeches",
-                  "version": 1,
-                  "start": 1130,
-                  "duration": 15,
-                  "participant": "couple",
-                  "dependencies": [
-                    "catering"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "teardown",
-                  "version": 1,
-                  "start": 1200,
-                  "duration": 10,
-                  "participant": "venue_manager",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": "venue"
-                }
-              ]
-            },
-            "changes": [
-              {
-                "commitment_id": "arrival",
-                "before_version": 1,
-                "before_start": 900,
-                "after_start": 935,
-                "participant": "shuttle",
-                "before_resource": null,
-                "after_resource": null
-              },
-              {
-                "commitment_id": "photos",
-                "before_version": 1,
-                "before_start": 920,
-                "after_start": 960,
-                "participant": "photographer",
-                "before_resource": "photographer",
-                "after_resource": "photographer"
-              }
-            ],
-            "requirements": [
-              {
-                "participant": "photographer",
-                "changes": [
-                  {
-                    "commitment_id": "photos",
-                    "before_version": 1,
-                    "before_start": 920,
-                    "after_start": 960,
-                    "participant": "photographer",
-                    "before_resource": "photographer",
-                    "after_resource": "photographer"
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ],
-                  [
-                    "photos",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:photographer",
-                    1
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "resource:photographer",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ],
-                  [
-                    "window:photos",
-                    2
-                  ]
-                ],
-                "content_hash": "7bb84fb00a4b2ff2b254914f9763604c7b4b98aff90de4237156e15a4a297342"
-              },
-              {
-                "participant": "shuttle",
-                "changes": [
-                  {
-                    "commitment_id": "arrival",
-                    "before_version": 1,
-                    "before_start": 900,
-                    "after_start": 935,
-                    "participant": "shuttle",
-                    "before_resource": null,
-                    "after_resource": null
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ]
-                ],
-                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
-              }
-            ],
-            "dependencies": [
-              [
-                "arrival",
-                [
-                  "observed:arrival",
-                  "participant:shuttle",
-                  "window:arrival"
-                ]
-              ],
-              [
-                "catering",
-                [
-                  "participant:caterer",
-                  "protected:catering",
-                  "resource:kitchen",
-                  "window:catering"
-                ]
-              ],
-              [
-                "ceremony",
-                [
-                  "observed:arrival",
-                  "participant:coordinator",
-                  "photos",
-                  "window:ceremony",
-                  "window:photos"
-                ]
-              ],
-              [
-                "photos",
-                [
-                  "arrival",
-                  "observed:arrival",
-                  "participant:photographer",
-                  "resource:photographer",
-                  "window:photos"
-                ]
-              ],
-              [
-                "speeches",
-                [
-                  "catering",
-                  "participant:couple",
-                  "protected:speeches",
-                  "window:speeches"
-                ]
-              ],
-              [
-                "teardown",
-                [
-                  "participant:venue_manager",
-                  "protected:teardown",
-                  "resource:venue",
-                  "window:teardown"
-                ]
-              ]
-            ],
-            "resolves_blocked": [
-              "arrival",
-              "ceremony",
-              "photos"
-            ],
-            "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
-            "workflow_status": "NOT_CONFIGURED"
-          },
-          {
-            "proposal_id": "recovery-76dec04c60",
+            "proposal_id": "recovery-1147b519ff",
             "generation": 1,
             "base_plan_version": 1,
             "replacement": {
@@ -7636,34 +7387,11 @@
               "photos"
             ],
             "state": "SUPERSEDED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
-          }
-        ],
-        "valid_approvals": {
-          "recovery-5c20c2acd1": [
-            "photographer",
-            "shuttle"
-          ],
-          "recovery-76dec04c60": []
-        },
-        "approvals": {
-          "recovery-5c20c2acd1": [
-            "photographer",
-            "shuttle"
-          ],
-          "recovery-76dec04c60": [
-            "photographer",
-            "shuttle"
-          ]
-        },
-        "approvals_requiring_reconsideration": {
-          "recovery-5c20c2acd1": [],
-          "recovery-76dec04c60": []
-        },
-        "alternative_recovery_candidates": [
+          },
           {
-            "proposal_id": "recovery-5c20c2acd1",
+            "proposal_id": "recovery-983063e0d0",
             "generation": 2,
             "base_plan_version": 1,
             "replacement": {
@@ -7908,56 +7636,328 @@
               "photos"
             ],
             "state": "PROPOSED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
+            "workflow_status": "NOT_CONFIGURED"
+          }
+        ],
+        "valid_approvals": {
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": [
+            "photographer",
+            "shuttle"
+          ]
+        },
+        "approvals": {
+          "recovery-1147b519ff": [
+            "photographer",
+            "shuttle"
+          ],
+          "recovery-983063e0d0": [
+            "photographer",
+            "shuttle"
+          ]
+        },
+        "approvals_requiring_reconsideration": {
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": []
+        },
+        "alternative_recovery_candidates": [
+          {
+            "proposal_id": "recovery-983063e0d0",
+            "generation": 2,
+            "base_plan_version": 1,
+            "replacement": {
+              "version": 2,
+              "commitments": [
+                {
+                  "commitment_id": "arrival",
+                  "version": 2,
+                  "start": 935,
+                  "duration": 20,
+                  "participant": "shuttle",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "photos",
+                  "version": 2,
+                  "start": 960,
+                  "duration": 20,
+                  "participant": "photographer",
+                  "dependencies": [
+                    "arrival"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": "photographer"
+                },
+                {
+                  "commitment_id": "ceremony",
+                  "version": 1,
+                  "start": 990,
+                  "duration": 15,
+                  "participant": "coordinator",
+                  "dependencies": [
+                    "photos"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "catering",
+                  "version": 1,
+                  "start": 1100,
+                  "duration": 30,
+                  "participant": "caterer",
+                  "dependencies": [],
+                  "state": "STARTED",
+                  "resource": "kitchen"
+                },
+                {
+                  "commitment_id": "speeches",
+                  "version": 1,
+                  "start": 1130,
+                  "duration": 15,
+                  "participant": "couple",
+                  "dependencies": [
+                    "catering"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "teardown",
+                  "version": 1,
+                  "start": 1200,
+                  "duration": 10,
+                  "participant": "venue_manager",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": "venue"
+                }
+              ]
+            },
+            "changes": [
+              {
+                "commitment_id": "arrival",
+                "before_version": 1,
+                "before_start": 900,
+                "after_start": 935,
+                "participant": "shuttle",
+                "before_resource": null,
+                "after_resource": null
+              },
+              {
+                "commitment_id": "photos",
+                "before_version": 1,
+                "before_start": 920,
+                "after_start": 960,
+                "participant": "photographer",
+                "before_resource": "photographer",
+                "after_resource": "photographer"
+              }
+            ],
+            "requirements": [
+              {
+                "participant": "photographer",
+                "changes": [
+                  {
+                    "commitment_id": "photos",
+                    "before_version": 1,
+                    "before_start": 920,
+                    "after_start": 960,
+                    "participant": "photographer",
+                    "before_resource": "photographer",
+                    "after_resource": "photographer"
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ],
+                  [
+                    "photos",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:photographer",
+                    1
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "resource:photographer",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ],
+                  [
+                    "window:photos",
+                    2
+                  ]
+                ],
+                "content_hash": "7bb84fb00a4b2ff2b254914f9763604c7b4b98aff90de4237156e15a4a297342"
+              },
+              {
+                "participant": "shuttle",
+                "changes": [
+                  {
+                    "commitment_id": "arrival",
+                    "before_version": 1,
+                    "before_start": 900,
+                    "after_start": 935,
+                    "participant": "shuttle",
+                    "before_resource": null,
+                    "after_resource": null
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ]
+                ],
+                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
+              }
+            ],
+            "dependencies": [
+              [
+                "arrival",
+                [
+                  "observed:arrival",
+                  "participant:shuttle",
+                  "window:arrival"
+                ]
+              ],
+              [
+                "catering",
+                [
+                  "participant:caterer",
+                  "protected:catering",
+                  "resource:kitchen",
+                  "window:catering"
+                ]
+              ],
+              [
+                "ceremony",
+                [
+                  "observed:arrival",
+                  "participant:coordinator",
+                  "photos",
+                  "window:ceremony",
+                  "window:photos"
+                ]
+              ],
+              [
+                "photos",
+                [
+                  "arrival",
+                  "observed:arrival",
+                  "participant:photographer",
+                  "resource:photographer",
+                  "window:photos"
+                ]
+              ],
+              [
+                "speeches",
+                [
+                  "catering",
+                  "participant:couple",
+                  "protected:speeches",
+                  "window:speeches"
+                ]
+              ],
+              [
+                "teardown",
+                [
+                  "participant:venue_manager",
+                  "protected:teardown",
+                  "resource:venue",
+                  "window:teardown"
+                ]
+              ]
+            ],
+            "resolves_blocked": [
+              "arrival",
+              "ceremony",
+              "photos"
+            ],
+            "state": "PROPOSED",
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-b85297a089c444f89f7d7dc8e0322cf3",
+            "at": 1797618243,
+            "command_id": "judge-6871cd30cae2425e94689c9698ccc799",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-9fd016c941ab4a11aabdeac51de2d739",
+            "at": 1797618243,
+            "command_id": "judge-55a70ca3937943e88696981b58094539",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-a4a0cc58ee674a3c94e855aab49c47d9",
+            "at": 1797618243,
+            "command_id": "judge-17bc137565224bca91d31ab7c14c643e",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-ba7c0ba2ce454642803a966cdcf42d2c",
+            "at": 1797618243,
+            "command_id": "judge-9b29d673a6644b35a07c1bb3428ed70c",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-6bdab049c796408981aeaeebcc7fb51b",
+            "at": 1797618243,
+            "command_id": "judge-6381647843fb4110969dd1e5b42d09c6",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-6c7fe5690e49491fa3fba0807abf033f",
+            "at": 1797618243,
+            "command_id": "judge-c62257603e734e2b90766aa1ab93b782",
             "outcome": "APPROVED",
             "type": "approve"
           }
@@ -7969,13 +7969,13 @@
       "participant": null,
       "outcome": {
         "status": "ACTIVATED",
-        "proposal_id": "recovery-5c20c2acd1",
+        "proposal_id": "recovery-983063e0d0",
         "plan_version": 2,
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 9
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 9,
         "memberships": {},
         "event": {
@@ -8243,7 +8243,255 @@
         ],
         "proposals": [
           {
-            "proposal_id": "recovery-5c20c2acd1",
+            "proposal_id": "recovery-1147b519ff",
+            "generation": 1,
+            "base_plan_version": 1,
+            "replacement": {
+              "version": 2,
+              "commitments": [
+                {
+                  "commitment_id": "arrival",
+                  "version": 2,
+                  "start": 935,
+                  "duration": 20,
+                  "participant": "shuttle",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "photos",
+                  "version": 2,
+                  "start": 955,
+                  "duration": 20,
+                  "participant": "photographer",
+                  "dependencies": [
+                    "arrival"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": "photographer"
+                },
+                {
+                  "commitment_id": "ceremony",
+                  "version": 1,
+                  "start": 990,
+                  "duration": 15,
+                  "participant": "coordinator",
+                  "dependencies": [
+                    "photos"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "catering",
+                  "version": 1,
+                  "start": 1100,
+                  "duration": 30,
+                  "participant": "caterer",
+                  "dependencies": [],
+                  "state": "STARTED",
+                  "resource": "kitchen"
+                },
+                {
+                  "commitment_id": "speeches",
+                  "version": 1,
+                  "start": 1130,
+                  "duration": 15,
+                  "participant": "couple",
+                  "dependencies": [
+                    "catering"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "teardown",
+                  "version": 1,
+                  "start": 1200,
+                  "duration": 10,
+                  "participant": "venue_manager",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": "venue"
+                }
+              ]
+            },
+            "changes": [
+              {
+                "commitment_id": "arrival",
+                "before_version": 1,
+                "before_start": 900,
+                "after_start": 935,
+                "participant": "shuttle",
+                "before_resource": null,
+                "after_resource": null
+              },
+              {
+                "commitment_id": "photos",
+                "before_version": 1,
+                "before_start": 920,
+                "after_start": 955,
+                "participant": "photographer",
+                "before_resource": "photographer",
+                "after_resource": "photographer"
+              }
+            ],
+            "requirements": [
+              {
+                "participant": "photographer",
+                "changes": [
+                  {
+                    "commitment_id": "photos",
+                    "before_version": 1,
+                    "before_start": 920,
+                    "after_start": 955,
+                    "participant": "photographer",
+                    "before_resource": "photographer",
+                    "after_resource": "photographer"
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ],
+                  [
+                    "photos",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:photographer",
+                    1
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "resource:photographer",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ],
+                  [
+                    "window:photos",
+                    1
+                  ]
+                ],
+                "content_hash": "1dacb697d2798627ee8523c5e480fec6691d090617de8b4c5e095ca6fcb2cbed"
+              },
+              {
+                "participant": "shuttle",
+                "changes": [
+                  {
+                    "commitment_id": "arrival",
+                    "before_version": 1,
+                    "before_start": 900,
+                    "after_start": 935,
+                    "participant": "shuttle",
+                    "before_resource": null,
+                    "after_resource": null
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ]
+                ],
+                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
+              }
+            ],
+            "dependencies": [
+              [
+                "arrival",
+                [
+                  "observed:arrival",
+                  "participant:shuttle",
+                  "window:arrival"
+                ]
+              ],
+              [
+                "catering",
+                [
+                  "participant:caterer",
+                  "protected:catering",
+                  "resource:kitchen",
+                  "window:catering"
+                ]
+              ],
+              [
+                "ceremony",
+                [
+                  "observed:arrival",
+                  "participant:coordinator",
+                  "photos",
+                  "window:ceremony"
+                ]
+              ],
+              [
+                "photos",
+                [
+                  "arrival",
+                  "observed:arrival",
+                  "participant:photographer",
+                  "resource:photographer",
+                  "window:photos"
+                ]
+              ],
+              [
+                "speeches",
+                [
+                  "catering",
+                  "participant:couple",
+                  "protected:speeches",
+                  "window:speeches"
+                ]
+              ],
+              [
+                "teardown",
+                [
+                  "participant:venue_manager",
+                  "protected:teardown",
+                  "resource:venue",
+                  "window:teardown"
+                ]
+              ]
+            ],
+            "resolves_blocked": [
+              "arrival",
+              "ceremony",
+              "photos"
+            ],
+            "state": "SUPERSEDED",
+            "expires_at_epoch": 1797620043,
+            "workflow_status": "NOT_CONFIGURED"
+          },
+          {
+            "proposal_id": "recovery-983063e0d0",
             "generation": 2,
             "base_plan_version": 1,
             "replacement": {
@@ -8488,329 +8736,81 @@
               "photos"
             ],
             "state": "ACTIVE",
-            "expires_at_epoch": 1797614544,
-            "workflow_status": "NOT_CONFIGURED"
-          },
-          {
-            "proposal_id": "recovery-76dec04c60",
-            "generation": 1,
-            "base_plan_version": 1,
-            "replacement": {
-              "version": 2,
-              "commitments": [
-                {
-                  "commitment_id": "arrival",
-                  "version": 2,
-                  "start": 935,
-                  "duration": 20,
-                  "participant": "shuttle",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "photos",
-                  "version": 2,
-                  "start": 955,
-                  "duration": 20,
-                  "participant": "photographer",
-                  "dependencies": [
-                    "arrival"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": "photographer"
-                },
-                {
-                  "commitment_id": "ceremony",
-                  "version": 1,
-                  "start": 990,
-                  "duration": 15,
-                  "participant": "coordinator",
-                  "dependencies": [
-                    "photos"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "catering",
-                  "version": 1,
-                  "start": 1100,
-                  "duration": 30,
-                  "participant": "caterer",
-                  "dependencies": [],
-                  "state": "STARTED",
-                  "resource": "kitchen"
-                },
-                {
-                  "commitment_id": "speeches",
-                  "version": 1,
-                  "start": 1130,
-                  "duration": 15,
-                  "participant": "couple",
-                  "dependencies": [
-                    "catering"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "teardown",
-                  "version": 1,
-                  "start": 1200,
-                  "duration": 10,
-                  "participant": "venue_manager",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": "venue"
-                }
-              ]
-            },
-            "changes": [
-              {
-                "commitment_id": "arrival",
-                "before_version": 1,
-                "before_start": 900,
-                "after_start": 935,
-                "participant": "shuttle",
-                "before_resource": null,
-                "after_resource": null
-              },
-              {
-                "commitment_id": "photos",
-                "before_version": 1,
-                "before_start": 920,
-                "after_start": 955,
-                "participant": "photographer",
-                "before_resource": "photographer",
-                "after_resource": "photographer"
-              }
-            ],
-            "requirements": [
-              {
-                "participant": "photographer",
-                "changes": [
-                  {
-                    "commitment_id": "photos",
-                    "before_version": 1,
-                    "before_start": 920,
-                    "after_start": 955,
-                    "participant": "photographer",
-                    "before_resource": "photographer",
-                    "after_resource": "photographer"
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ],
-                  [
-                    "photos",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:photographer",
-                    1
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "resource:photographer",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ],
-                  [
-                    "window:photos",
-                    1
-                  ]
-                ],
-                "content_hash": "1dacb697d2798627ee8523c5e480fec6691d090617de8b4c5e095ca6fcb2cbed"
-              },
-              {
-                "participant": "shuttle",
-                "changes": [
-                  {
-                    "commitment_id": "arrival",
-                    "before_version": 1,
-                    "before_start": 900,
-                    "after_start": 935,
-                    "participant": "shuttle",
-                    "before_resource": null,
-                    "after_resource": null
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ]
-                ],
-                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
-              }
-            ],
-            "dependencies": [
-              [
-                "arrival",
-                [
-                  "observed:arrival",
-                  "participant:shuttle",
-                  "window:arrival"
-                ]
-              ],
-              [
-                "catering",
-                [
-                  "participant:caterer",
-                  "protected:catering",
-                  "resource:kitchen",
-                  "window:catering"
-                ]
-              ],
-              [
-                "ceremony",
-                [
-                  "observed:arrival",
-                  "participant:coordinator",
-                  "photos",
-                  "window:ceremony"
-                ]
-              ],
-              [
-                "photos",
-                [
-                  "arrival",
-                  "observed:arrival",
-                  "participant:photographer",
-                  "resource:photographer",
-                  "window:photos"
-                ]
-              ],
-              [
-                "speeches",
-                [
-                  "catering",
-                  "participant:couple",
-                  "protected:speeches",
-                  "window:speeches"
-                ]
-              ],
-              [
-                "teardown",
-                [
-                  "participant:venue_manager",
-                  "protected:teardown",
-                  "resource:venue",
-                  "window:teardown"
-                ]
-              ]
-            ],
-            "resolves_blocked": [
-              "arrival",
-              "ceremony",
-              "photos"
-            ],
-            "state": "SUPERSEDED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "valid_approvals": {
-          "recovery-5c20c2acd1": [],
-          "recovery-76dec04c60": []
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": []
         },
         "approvals": {
-          "recovery-5c20c2acd1": [
+          "recovery-1147b519ff": [
             "photographer",
             "shuttle"
           ],
-          "recovery-76dec04c60": [
+          "recovery-983063e0d0": [
             "photographer",
             "shuttle"
           ]
         },
         "approvals_requiring_reconsideration": {
-          "recovery-5c20c2acd1": [],
-          "recovery-76dec04c60": []
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": []
         },
         "alternative_recovery_candidates": [],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-b85297a089c444f89f7d7dc8e0322cf3",
+            "at": 1797618243,
+            "command_id": "judge-6871cd30cae2425e94689c9698ccc799",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-9fd016c941ab4a11aabdeac51de2d739",
+            "at": 1797618243,
+            "command_id": "judge-55a70ca3937943e88696981b58094539",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-a4a0cc58ee674a3c94e855aab49c47d9",
+            "at": 1797618243,
+            "command_id": "judge-17bc137565224bca91d31ab7c14c643e",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-ba7c0ba2ce454642803a966cdcf42d2c",
+            "at": 1797618243,
+            "command_id": "judge-9b29d673a6644b35a07c1bb3428ed70c",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-6bdab049c796408981aeaeebcc7fb51b",
+            "at": 1797618243,
+            "command_id": "judge-6381647843fb4110969dd1e5b42d09c6",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-6c7fe5690e49491fa3fba0807abf033f",
+            "at": 1797618243,
+            "command_id": "judge-c62257603e734e2b90766aa1ab93b782",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-38d1b004feb947ebaad351a4e26fab9d",
+            "at": 1797618243,
+            "command_id": "judge-779163ebf25a4d7db3f11d43672cba4d",
             "outcome": "ACTIVATED",
             "type": "activate"
           }
@@ -8823,12 +8823,12 @@
       "outcome": {
         "status": "INFEASIBLE",
         "explored": 1,
-        "event_id": "judge-c0068a0193fd-limit",
+        "event_id": "judge-5e58b12023b5-limit",
         "revision": 2,
         "accepted_plan_preserved": true
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 9,
         "memberships": {},
         "event": {
@@ -9096,7 +9096,255 @@
         ],
         "proposals": [
           {
-            "proposal_id": "recovery-5c20c2acd1",
+            "proposal_id": "recovery-1147b519ff",
+            "generation": 1,
+            "base_plan_version": 1,
+            "replacement": {
+              "version": 2,
+              "commitments": [
+                {
+                  "commitment_id": "arrival",
+                  "version": 2,
+                  "start": 935,
+                  "duration": 20,
+                  "participant": "shuttle",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "photos",
+                  "version": 2,
+                  "start": 955,
+                  "duration": 20,
+                  "participant": "photographer",
+                  "dependencies": [
+                    "arrival"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": "photographer"
+                },
+                {
+                  "commitment_id": "ceremony",
+                  "version": 1,
+                  "start": 990,
+                  "duration": 15,
+                  "participant": "coordinator",
+                  "dependencies": [
+                    "photos"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "catering",
+                  "version": 1,
+                  "start": 1100,
+                  "duration": 30,
+                  "participant": "caterer",
+                  "dependencies": [],
+                  "state": "STARTED",
+                  "resource": "kitchen"
+                },
+                {
+                  "commitment_id": "speeches",
+                  "version": 1,
+                  "start": 1130,
+                  "duration": 15,
+                  "participant": "couple",
+                  "dependencies": [
+                    "catering"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "teardown",
+                  "version": 1,
+                  "start": 1200,
+                  "duration": 10,
+                  "participant": "venue_manager",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": "venue"
+                }
+              ]
+            },
+            "changes": [
+              {
+                "commitment_id": "arrival",
+                "before_version": 1,
+                "before_start": 900,
+                "after_start": 935,
+                "participant": "shuttle",
+                "before_resource": null,
+                "after_resource": null
+              },
+              {
+                "commitment_id": "photos",
+                "before_version": 1,
+                "before_start": 920,
+                "after_start": 955,
+                "participant": "photographer",
+                "before_resource": "photographer",
+                "after_resource": "photographer"
+              }
+            ],
+            "requirements": [
+              {
+                "participant": "photographer",
+                "changes": [
+                  {
+                    "commitment_id": "photos",
+                    "before_version": 1,
+                    "before_start": 920,
+                    "after_start": 955,
+                    "participant": "photographer",
+                    "before_resource": "photographer",
+                    "after_resource": "photographer"
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ],
+                  [
+                    "photos",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:photographer",
+                    1
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "resource:photographer",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ],
+                  [
+                    "window:photos",
+                    1
+                  ]
+                ],
+                "content_hash": "1dacb697d2798627ee8523c5e480fec6691d090617de8b4c5e095ca6fcb2cbed"
+              },
+              {
+                "participant": "shuttle",
+                "changes": [
+                  {
+                    "commitment_id": "arrival",
+                    "before_version": 1,
+                    "before_start": 900,
+                    "after_start": 935,
+                    "participant": "shuttle",
+                    "before_resource": null,
+                    "after_resource": null
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ]
+                ],
+                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
+              }
+            ],
+            "dependencies": [
+              [
+                "arrival",
+                [
+                  "observed:arrival",
+                  "participant:shuttle",
+                  "window:arrival"
+                ]
+              ],
+              [
+                "catering",
+                [
+                  "participant:caterer",
+                  "protected:catering",
+                  "resource:kitchen",
+                  "window:catering"
+                ]
+              ],
+              [
+                "ceremony",
+                [
+                  "observed:arrival",
+                  "participant:coordinator",
+                  "photos",
+                  "window:ceremony"
+                ]
+              ],
+              [
+                "photos",
+                [
+                  "arrival",
+                  "observed:arrival",
+                  "participant:photographer",
+                  "resource:photographer",
+                  "window:photos"
+                ]
+              ],
+              [
+                "speeches",
+                [
+                  "catering",
+                  "participant:couple",
+                  "protected:speeches",
+                  "window:speeches"
+                ]
+              ],
+              [
+                "teardown",
+                [
+                  "participant:venue_manager",
+                  "protected:teardown",
+                  "resource:venue",
+                  "window:teardown"
+                ]
+              ]
+            ],
+            "resolves_blocked": [
+              "arrival",
+              "ceremony",
+              "photos"
+            ],
+            "state": "SUPERSEDED",
+            "expires_at_epoch": 1797620043,
+            "workflow_status": "NOT_CONFIGURED"
+          },
+          {
+            "proposal_id": "recovery-983063e0d0",
             "generation": 2,
             "base_plan_version": 1,
             "replacement": {
@@ -9341,329 +9589,81 @@
               "photos"
             ],
             "state": "ACTIVE",
-            "expires_at_epoch": 1797614544,
-            "workflow_status": "NOT_CONFIGURED"
-          },
-          {
-            "proposal_id": "recovery-76dec04c60",
-            "generation": 1,
-            "base_plan_version": 1,
-            "replacement": {
-              "version": 2,
-              "commitments": [
-                {
-                  "commitment_id": "arrival",
-                  "version": 2,
-                  "start": 935,
-                  "duration": 20,
-                  "participant": "shuttle",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "photos",
-                  "version": 2,
-                  "start": 955,
-                  "duration": 20,
-                  "participant": "photographer",
-                  "dependencies": [
-                    "arrival"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": "photographer"
-                },
-                {
-                  "commitment_id": "ceremony",
-                  "version": 1,
-                  "start": 990,
-                  "duration": 15,
-                  "participant": "coordinator",
-                  "dependencies": [
-                    "photos"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "catering",
-                  "version": 1,
-                  "start": 1100,
-                  "duration": 30,
-                  "participant": "caterer",
-                  "dependencies": [],
-                  "state": "STARTED",
-                  "resource": "kitchen"
-                },
-                {
-                  "commitment_id": "speeches",
-                  "version": 1,
-                  "start": 1130,
-                  "duration": 15,
-                  "participant": "couple",
-                  "dependencies": [
-                    "catering"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "teardown",
-                  "version": 1,
-                  "start": 1200,
-                  "duration": 10,
-                  "participant": "venue_manager",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": "venue"
-                }
-              ]
-            },
-            "changes": [
-              {
-                "commitment_id": "arrival",
-                "before_version": 1,
-                "before_start": 900,
-                "after_start": 935,
-                "participant": "shuttle",
-                "before_resource": null,
-                "after_resource": null
-              },
-              {
-                "commitment_id": "photos",
-                "before_version": 1,
-                "before_start": 920,
-                "after_start": 955,
-                "participant": "photographer",
-                "before_resource": "photographer",
-                "after_resource": "photographer"
-              }
-            ],
-            "requirements": [
-              {
-                "participant": "photographer",
-                "changes": [
-                  {
-                    "commitment_id": "photos",
-                    "before_version": 1,
-                    "before_start": 920,
-                    "after_start": 955,
-                    "participant": "photographer",
-                    "before_resource": "photographer",
-                    "after_resource": "photographer"
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ],
-                  [
-                    "photos",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:photographer",
-                    1
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "resource:photographer",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ],
-                  [
-                    "window:photos",
-                    1
-                  ]
-                ],
-                "content_hash": "1dacb697d2798627ee8523c5e480fec6691d090617de8b4c5e095ca6fcb2cbed"
-              },
-              {
-                "participant": "shuttle",
-                "changes": [
-                  {
-                    "commitment_id": "arrival",
-                    "before_version": 1,
-                    "before_start": 900,
-                    "after_start": 935,
-                    "participant": "shuttle",
-                    "before_resource": null,
-                    "after_resource": null
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ]
-                ],
-                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
-              }
-            ],
-            "dependencies": [
-              [
-                "arrival",
-                [
-                  "observed:arrival",
-                  "participant:shuttle",
-                  "window:arrival"
-                ]
-              ],
-              [
-                "catering",
-                [
-                  "participant:caterer",
-                  "protected:catering",
-                  "resource:kitchen",
-                  "window:catering"
-                ]
-              ],
-              [
-                "ceremony",
-                [
-                  "observed:arrival",
-                  "participant:coordinator",
-                  "photos",
-                  "window:ceremony"
-                ]
-              ],
-              [
-                "photos",
-                [
-                  "arrival",
-                  "observed:arrival",
-                  "participant:photographer",
-                  "resource:photographer",
-                  "window:photos"
-                ]
-              ],
-              [
-                "speeches",
-                [
-                  "catering",
-                  "participant:couple",
-                  "protected:speeches",
-                  "window:speeches"
-                ]
-              ],
-              [
-                "teardown",
-                [
-                  "participant:venue_manager",
-                  "protected:teardown",
-                  "resource:venue",
-                  "window:teardown"
-                ]
-              ]
-            ],
-            "resolves_blocked": [
-              "arrival",
-              "ceremony",
-              "photos"
-            ],
-            "state": "SUPERSEDED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "valid_approvals": {
-          "recovery-5c20c2acd1": [],
-          "recovery-76dec04c60": []
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": []
         },
         "approvals": {
-          "recovery-5c20c2acd1": [
+          "recovery-1147b519ff": [
             "photographer",
             "shuttle"
           ],
-          "recovery-76dec04c60": [
+          "recovery-983063e0d0": [
             "photographer",
             "shuttle"
           ]
         },
         "approvals_requiring_reconsideration": {
-          "recovery-5c20c2acd1": [],
-          "recovery-76dec04c60": []
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": []
         },
         "alternative_recovery_candidates": [],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-b85297a089c444f89f7d7dc8e0322cf3",
+            "at": 1797618243,
+            "command_id": "judge-6871cd30cae2425e94689c9698ccc799",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-9fd016c941ab4a11aabdeac51de2d739",
+            "at": 1797618243,
+            "command_id": "judge-55a70ca3937943e88696981b58094539",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-a4a0cc58ee674a3c94e855aab49c47d9",
+            "at": 1797618243,
+            "command_id": "judge-17bc137565224bca91d31ab7c14c643e",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-ba7c0ba2ce454642803a966cdcf42d2c",
+            "at": 1797618243,
+            "command_id": "judge-9b29d673a6644b35a07c1bb3428ed70c",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-6bdab049c796408981aeaeebcc7fb51b",
+            "at": 1797618243,
+            "command_id": "judge-6381647843fb4110969dd1e5b42d09c6",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-6c7fe5690e49491fa3fba0807abf033f",
+            "at": 1797618243,
+            "command_id": "judge-c62257603e734e2b90766aa1ab93b782",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-38d1b004feb947ebaad351a4e26fab9d",
+            "at": 1797618243,
+            "command_id": "judge-779163ebf25a4d7db3f11d43672cba4d",
             "outcome": "ACTIVATED",
             "type": "activate"
           }
@@ -9715,7 +9715,7 @@
         }
       },
       "state": {
-        "event_id": "judge-c0068a0193fd",
+        "event_id": "judge-5e58b12023b5",
         "revision": 9,
         "memberships": {},
         "event": {
@@ -9983,7 +9983,255 @@
         ],
         "proposals": [
           {
-            "proposal_id": "recovery-5c20c2acd1",
+            "proposal_id": "recovery-1147b519ff",
+            "generation": 1,
+            "base_plan_version": 1,
+            "replacement": {
+              "version": 2,
+              "commitments": [
+                {
+                  "commitment_id": "arrival",
+                  "version": 2,
+                  "start": 935,
+                  "duration": 20,
+                  "participant": "shuttle",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "photos",
+                  "version": 2,
+                  "start": 955,
+                  "duration": 20,
+                  "participant": "photographer",
+                  "dependencies": [
+                    "arrival"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": "photographer"
+                },
+                {
+                  "commitment_id": "ceremony",
+                  "version": 1,
+                  "start": 990,
+                  "duration": 15,
+                  "participant": "coordinator",
+                  "dependencies": [
+                    "photos"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "catering",
+                  "version": 1,
+                  "start": 1100,
+                  "duration": 30,
+                  "participant": "caterer",
+                  "dependencies": [],
+                  "state": "STARTED",
+                  "resource": "kitchen"
+                },
+                {
+                  "commitment_id": "speeches",
+                  "version": 1,
+                  "start": 1130,
+                  "duration": 15,
+                  "participant": "couple",
+                  "dependencies": [
+                    "catering"
+                  ],
+                  "state": "PROPOSED",
+                  "resource": null
+                },
+                {
+                  "commitment_id": "teardown",
+                  "version": 1,
+                  "start": 1200,
+                  "duration": 10,
+                  "participant": "venue_manager",
+                  "dependencies": [],
+                  "state": "PROPOSED",
+                  "resource": "venue"
+                }
+              ]
+            },
+            "changes": [
+              {
+                "commitment_id": "arrival",
+                "before_version": 1,
+                "before_start": 900,
+                "after_start": 935,
+                "participant": "shuttle",
+                "before_resource": null,
+                "after_resource": null
+              },
+              {
+                "commitment_id": "photos",
+                "before_version": 1,
+                "before_start": 920,
+                "after_start": 955,
+                "participant": "photographer",
+                "before_resource": "photographer",
+                "after_resource": "photographer"
+              }
+            ],
+            "requirements": [
+              {
+                "participant": "photographer",
+                "changes": [
+                  {
+                    "commitment_id": "photos",
+                    "before_version": 1,
+                    "before_start": 920,
+                    "after_start": 955,
+                    "participant": "photographer",
+                    "before_resource": "photographer",
+                    "after_resource": "photographer"
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ],
+                  [
+                    "photos",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:photographer",
+                    1
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "resource:photographer",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ],
+                  [
+                    "window:photos",
+                    1
+                  ]
+                ],
+                "content_hash": "1dacb697d2798627ee8523c5e480fec6691d090617de8b4c5e095ca6fcb2cbed"
+              },
+              {
+                "participant": "shuttle",
+                "changes": [
+                  {
+                    "commitment_id": "arrival",
+                    "before_version": 1,
+                    "before_start": 900,
+                    "after_start": 935,
+                    "participant": "shuttle",
+                    "before_resource": null,
+                    "after_resource": null
+                  }
+                ],
+                "commitment_versions": [
+                  [
+                    "arrival",
+                    1
+                  ]
+                ],
+                "assumptions": [
+                  [
+                    "observed:arrival",
+                    2
+                  ],
+                  [
+                    "participant:shuttle",
+                    1
+                  ],
+                  [
+                    "window:arrival",
+                    1
+                  ]
+                ],
+                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
+              }
+            ],
+            "dependencies": [
+              [
+                "arrival",
+                [
+                  "observed:arrival",
+                  "participant:shuttle",
+                  "window:arrival"
+                ]
+              ],
+              [
+                "catering",
+                [
+                  "participant:caterer",
+                  "protected:catering",
+                  "resource:kitchen",
+                  "window:catering"
+                ]
+              ],
+              [
+                "ceremony",
+                [
+                  "observed:arrival",
+                  "participant:coordinator",
+                  "photos",
+                  "window:ceremony"
+                ]
+              ],
+              [
+                "photos",
+                [
+                  "arrival",
+                  "observed:arrival",
+                  "participant:photographer",
+                  "resource:photographer",
+                  "window:photos"
+                ]
+              ],
+              [
+                "speeches",
+                [
+                  "catering",
+                  "participant:couple",
+                  "protected:speeches",
+                  "window:speeches"
+                ]
+              ],
+              [
+                "teardown",
+                [
+                  "participant:venue_manager",
+                  "protected:teardown",
+                  "resource:venue",
+                  "window:teardown"
+                ]
+              ]
+            ],
+            "resolves_blocked": [
+              "arrival",
+              "ceremony",
+              "photos"
+            ],
+            "state": "SUPERSEDED",
+            "expires_at_epoch": 1797620043,
+            "workflow_status": "NOT_CONFIGURED"
+          },
+          {
+            "proposal_id": "recovery-983063e0d0",
             "generation": 2,
             "base_plan_version": 1,
             "replacement": {
@@ -10228,329 +10476,81 @@
               "photos"
             ],
             "state": "ACTIVE",
-            "expires_at_epoch": 1797614544,
-            "workflow_status": "NOT_CONFIGURED"
-          },
-          {
-            "proposal_id": "recovery-76dec04c60",
-            "generation": 1,
-            "base_plan_version": 1,
-            "replacement": {
-              "version": 2,
-              "commitments": [
-                {
-                  "commitment_id": "arrival",
-                  "version": 2,
-                  "start": 935,
-                  "duration": 20,
-                  "participant": "shuttle",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "photos",
-                  "version": 2,
-                  "start": 955,
-                  "duration": 20,
-                  "participant": "photographer",
-                  "dependencies": [
-                    "arrival"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": "photographer"
-                },
-                {
-                  "commitment_id": "ceremony",
-                  "version": 1,
-                  "start": 990,
-                  "duration": 15,
-                  "participant": "coordinator",
-                  "dependencies": [
-                    "photos"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "catering",
-                  "version": 1,
-                  "start": 1100,
-                  "duration": 30,
-                  "participant": "caterer",
-                  "dependencies": [],
-                  "state": "STARTED",
-                  "resource": "kitchen"
-                },
-                {
-                  "commitment_id": "speeches",
-                  "version": 1,
-                  "start": 1130,
-                  "duration": 15,
-                  "participant": "couple",
-                  "dependencies": [
-                    "catering"
-                  ],
-                  "state": "PROPOSED",
-                  "resource": null
-                },
-                {
-                  "commitment_id": "teardown",
-                  "version": 1,
-                  "start": 1200,
-                  "duration": 10,
-                  "participant": "venue_manager",
-                  "dependencies": [],
-                  "state": "PROPOSED",
-                  "resource": "venue"
-                }
-              ]
-            },
-            "changes": [
-              {
-                "commitment_id": "arrival",
-                "before_version": 1,
-                "before_start": 900,
-                "after_start": 935,
-                "participant": "shuttle",
-                "before_resource": null,
-                "after_resource": null
-              },
-              {
-                "commitment_id": "photos",
-                "before_version": 1,
-                "before_start": 920,
-                "after_start": 955,
-                "participant": "photographer",
-                "before_resource": "photographer",
-                "after_resource": "photographer"
-              }
-            ],
-            "requirements": [
-              {
-                "participant": "photographer",
-                "changes": [
-                  {
-                    "commitment_id": "photos",
-                    "before_version": 1,
-                    "before_start": 920,
-                    "after_start": 955,
-                    "participant": "photographer",
-                    "before_resource": "photographer",
-                    "after_resource": "photographer"
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ],
-                  [
-                    "photos",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:photographer",
-                    1
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "resource:photographer",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ],
-                  [
-                    "window:photos",
-                    1
-                  ]
-                ],
-                "content_hash": "1dacb697d2798627ee8523c5e480fec6691d090617de8b4c5e095ca6fcb2cbed"
-              },
-              {
-                "participant": "shuttle",
-                "changes": [
-                  {
-                    "commitment_id": "arrival",
-                    "before_version": 1,
-                    "before_start": 900,
-                    "after_start": 935,
-                    "participant": "shuttle",
-                    "before_resource": null,
-                    "after_resource": null
-                  }
-                ],
-                "commitment_versions": [
-                  [
-                    "arrival",
-                    1
-                  ]
-                ],
-                "assumptions": [
-                  [
-                    "observed:arrival",
-                    2
-                  ],
-                  [
-                    "participant:shuttle",
-                    1
-                  ],
-                  [
-                    "window:arrival",
-                    1
-                  ]
-                ],
-                "content_hash": "1ee1047e9e83970038cdb0a0ffedf02f30b1824bf32a9e649aa68fae458a3147"
-              }
-            ],
-            "dependencies": [
-              [
-                "arrival",
-                [
-                  "observed:arrival",
-                  "participant:shuttle",
-                  "window:arrival"
-                ]
-              ],
-              [
-                "catering",
-                [
-                  "participant:caterer",
-                  "protected:catering",
-                  "resource:kitchen",
-                  "window:catering"
-                ]
-              ],
-              [
-                "ceremony",
-                [
-                  "observed:arrival",
-                  "participant:coordinator",
-                  "photos",
-                  "window:ceremony"
-                ]
-              ],
-              [
-                "photos",
-                [
-                  "arrival",
-                  "observed:arrival",
-                  "participant:photographer",
-                  "resource:photographer",
-                  "window:photos"
-                ]
-              ],
-              [
-                "speeches",
-                [
-                  "catering",
-                  "participant:couple",
-                  "protected:speeches",
-                  "window:speeches"
-                ]
-              ],
-              [
-                "teardown",
-                [
-                  "participant:venue_manager",
-                  "protected:teardown",
-                  "resource:venue",
-                  "window:teardown"
-                ]
-              ]
-            ],
-            "resolves_blocked": [
-              "arrival",
-              "ceremony",
-              "photos"
-            ],
-            "state": "SUPERSEDED",
-            "expires_at_epoch": 1797614544,
+            "expires_at_epoch": 1797620043,
             "workflow_status": "NOT_CONFIGURED"
           }
         ],
         "valid_approvals": {
-          "recovery-5c20c2acd1": [],
-          "recovery-76dec04c60": []
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": []
         },
         "approvals": {
-          "recovery-5c20c2acd1": [
+          "recovery-1147b519ff": [
             "photographer",
             "shuttle"
           ],
-          "recovery-76dec04c60": [
+          "recovery-983063e0d0": [
             "photographer",
             "shuttle"
           ]
         },
         "approvals_requiring_reconsideration": {
-          "recovery-5c20c2acd1": [],
-          "recovery-76dec04c60": []
+          "recovery-1147b519ff": [],
+          "recovery-983063e0d0": []
         },
         "alternative_recovery_candidates": [],
         "history": [
           {
-            "at": 1797612744,
-            "command_id": "judge-c5c0d8314bf74fd291b84162435e6f69",
+            "at": 1797618243,
+            "command_id": "judge-0b1114ce1ec34656b337c511df47e933",
             "outcome": "CREATED",
             "type": "create_event"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-f49504ae784c483186631000117a6d69",
+            "at": 1797618243,
+            "command_id": "judge-b3b8705241334ba8a78bdc5310fa2883",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-b85297a089c444f89f7d7dc8e0322cf3",
+            "at": 1797618243,
+            "command_id": "judge-6871cd30cae2425e94689c9698ccc799",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-9fd016c941ab4a11aabdeac51de2d739",
+            "at": 1797618243,
+            "command_id": "judge-55a70ca3937943e88696981b58094539",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-a4a0cc58ee674a3c94e855aab49c47d9",
+            "at": 1797618243,
+            "command_id": "judge-17bc137565224bca91d31ab7c14c643e",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-ba7c0ba2ce454642803a966cdcf42d2c",
+            "at": 1797618243,
+            "command_id": "judge-9b29d673a6644b35a07c1bb3428ed70c",
             "outcome": "RECORDED",
             "type": "record_disruption"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-6bdab049c796408981aeaeebcc7fb51b",
+            "at": 1797618243,
+            "command_id": "judge-6381647843fb4110969dd1e5b42d09c6",
             "outcome": "PROPOSED",
             "type": "generate_proposal"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-6c7fe5690e49491fa3fba0807abf033f",
+            "at": 1797618243,
+            "command_id": "judge-c62257603e734e2b90766aa1ab93b782",
             "outcome": "APPROVED",
             "type": "approve"
           },
           {
-            "at": 1797612744,
-            "command_id": "judge-38d1b004feb947ebaad351a4e26fab9d",
+            "at": 1797618243,
+            "command_id": "judge-779163ebf25a4d7db3f11d43672cba4d",
             "outcome": "ACTIVATED",
             "type": "activate"
           }

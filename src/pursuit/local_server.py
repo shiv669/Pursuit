@@ -377,7 +377,8 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 return self._send(502, {"mode": self.service.mode, "event_status": "ERROR",
                                         "error": str(exc), "state": None})
-        static_files = {"/": WEB / "index.html", "/js/app.js": WEB / "js" / "app.js",
+        static_files = {"/": WEB / "local-control-room.html", "/local-control-room.html": WEB / "local-control-room.html",
+            "/js/http.js": WEB / "js" / "http.js", "/js/app.js": WEB / "js" / "app.js",
             "/css/style.css": WEB / "css" / "style.css", "/participant.html": WEB / "participant.html",
             "/js/participant.js": WEB / "js" / "participant.js",
             "/coordinator.html": WEB / "coordinator.html", "/js/coordinator.js": WEB / "js" / "coordinator.js",

@@ -1,55 +1,125 @@
 (() => {
   const $ = (selector) => document.querySelector(selector);
-  let evidence, index = 0;
-  const time = (minute) => `${String(Math.floor(minute / 60) % 24).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
-  const name = (id) => ({arrival:"Shuttle arrival",photos:"Photography",ceremony:"Ceremony",catering:"Catering",speeches:"Speeches",teardown:"Venue teardown"})[id] || id;
-  function draw() {
-    const row = evidence.steps[index], state = row.state, accepted = state?.accepted_plan;
-    $("#stepCounter").textContent = `Recorded step ${index + 1} of ${evidence.steps.length} · event ${evidence.event_id}`;
-    $("#stepLabel").textContent = `RECORDED STEP ${String(index + 1).padStart(2, "0")}`;
-    $("#stepTitle").textContent = row.action === "approve" ? `${row.participant} participant decision` : row.action.replaceAll("_", " ");
-    const outcome = row.outcome || {};
-    $("#stepOutcome").textContent = `${outcome.status || "RECORDED"}${outcome.reason ? ` · ${outcome.reason}` : ""}${outcome.search_status ? ` · search ${outcome.search_status}` : ""}${outcome.accepted_plan_preserved ? " · original plan preserved" : ""}`;
+  const momentNames = {start:"Accepted plan",arrival:"Shuttle delay",propose_first:"First recovery",approve:"Participant approval",photography_window:"Changed availability",propose_second:"Revised recovery",activate_old:"Superseded proposal refused",impossible:"Protected plan refused",compare:"Policy comparison"};
+  const activityNames = {arrival:"Shuttle arrival",photos:"Wedding portraits",ceremony:"Ceremony",catering:"Catering service",speeches:"Speeches",teardown:"Venue close"};
+  const assumptionNames = {"window:photos":"photography availability","observed:arrival":"actual shuttle arrival","resource:photographer":"photographer resource availability"};
+  const clock = (minute) => `${String(Math.floor(minute / 60) % 24).padStart(2,"0")}:${String(minute % 60).padStart(2,"0")}`;
+  const safe = (value) => String(value).replace(/[&<>"']/g,(ch)=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+  let evidence = null, index = 0;
+  function titleFor(row) { return row.action === "approve" ? `${row.participant} makes a decision` : momentNames[row.action] || row.action.replaceAll("_"," "); }
+  function statusText(outcome, proposal) {
+    if (outcome.search_status === "FEASIBLE") return "FEASIBLE · A valid candidate was found; the search did not prove it optimal.";
+    if (outcome.search_status === "OPTIMAL") return "OPTIMAL · The search established the lowest-cost feasible candidate.";
+    if (outcome.status === "INFEASIBLE") return "INFEASIBLE · The protected commitments and hard constraints leave no valid recovery.";
+    if (outcome.status === "SEARCH_EXHAUSTED") return "SEARCH EXHAUSTED · The search budget ended; infeasibility was not proven.";
+    if (outcome.status === "REJECTED") return `REFUSED · ${outcome.reason || "The current requirements were not met."}`;
+    if (outcome.status === "ACTIVATED") return `ACTIVATED · Accepted plan is now version ${outcome.plan_version}.`;
+    if (proposal?.state === "SUPERSEDED") return "SUPERSEDED · This earlier proposal cannot be activated.";
+    return `${outcome.status || "RECORDED"}${outcome.reason ? ` · ${outcome.reason}` : ""}`;
+  }
+  function planRows(state, proposal) {
+    const accepted = state?.accepted_plan;
     const blocked = new Set(state?.blocked_commitments || []);
-    const activityById = Object.fromEntries((state?.event?.activities || []).map((activity) => [activity.name, activity]));
-    $("#recordedTimeline").innerHTML = accepted ? accepted.commitments.slice().sort((a,b)=>a.start-b.start).map((commitment) =>
-      `<div class="timeline-row"><span class="time">${time(commitment.start)}</span><span class="activity">${name(commitment.commitment_id)}<span class="meta">${commitment.participant || ""}</span></span><span class="flag ${blocked.has(commitment.commitment_id)?"blocked":""}">${blocked.has(commitment.commitment_id)?"Blocked":(["STARTED","IRREVERSIBLE","COMPLETED"].includes(activityById[commitment.commitment_id]?.state)?"Protected":"Accepted")}</span></div>`).join("") : "";
-    const proposal = state?.proposals?.[state.proposals.length - 1];
-    $("#recordedChanges").innerHTML = proposal?.changes?.map((change) =>
-      `<div class="change-row"><div class="change-side"><span class="change-label">Previously accepted · ${name(change.commitment_id)}</span>${time(change.before_start)}</div><div class="change-side proposed"><span class="change-label">${proposal.state === "ACTIVE" ? "Activated replacement" : "Proposal · " + change.participant}</span>${time(change.after_start)}</div></div>`).join("") || "";
-    if (proposal) {
-      const approved = new Set(state.valid_approvals?.[proposal.proposal_id] || []);
-      const needs = new Set(state.approvals_requiring_reconsideration?.[proposal.proposal_id] || []);
-      const previousProposal = state.proposals.length > 1 ? state.proposals[state.proposals.length - 2] : null;
-      const previousRequirements = new Map((previousProposal?.requirements || []).map((requirement) => [requirement.participant, requirement]));
-      $("#recordedApprovals").innerHTML = proposal.requirements.map((requirement) => {
-        const old = previousRequirements.get(requirement.participant);
-        const before = new Map(old?.assumptions || []);
-        const changed = requirement.assumptions.filter(([key, version]) => before.has(key) && before.get(key) !== version)
-          .map(([key, version]) => `${key.replace("window:photos", "photography time window").replace("observed:arrival", "observed shuttle arrival")} now v${version}`);
-        const status = proposal.state === "SUPERSEDED" ? "Proposal superseded · approval cannot activate it" : approved.has(requirement.participant) ? "Valid approval retained" : needs.has(requirement.participant) ? "Fresh approval needed" : proposal.state === "ACTIVE" ? "Replacement activated" : "Approval required";
-        return `<div class="approval-row"><b>${requirement.participant}</b> · ${status}${changed.length ? `<br><span class="meta">Changed supporting assumption: ${changed.join(", ")}</span>` : ""}</div>`;
-      }).join("");
-    } else { $("#recordedApprovals").innerHTML = ""; }
+    const acts = new Map((state?.event?.activities || []).map((activity) => [activity.name, activity]));
+    const changed = new Set(proposal?.changes?.map((change) => change.commitment_id) || []);
+    $("#planVersion").textContent = accepted ? `v${accepted.version}` : "No accepted plan";
+    $("#recordedTimeline").innerHTML = accepted ? accepted.commitments.slice().sort((a,b)=>a.start-b.start).map((item) => {
+      const protectedState = ["STARTED","IRREVERSIBLE","COMPLETED"].includes(item.state) || acts.get(item.commitment_id)?.change_prohibited;
+      const stateLabel = blocked.has(item.commitment_id) ? "Blocked" : protectedState ? "Protected" : changed.has(item.commitment_id) ? "Change proposed" : "Unchanged";
+      const cls = blocked.has(item.commitment_id) ? "blocked" : protectedState ? "protected" : changed.has(item.commitment_id) ? "changed" : "";
+      return `<li class="plan-row ${cls}"><time>${clock(item.start)}</time><span>${safe(activityNames[item.commitment_id] || item.commitment_id)}<small>${safe(item.participant || "")}</small></span><span class="state-word">${stateLabel}</span></li>`;
+    }).join("") : "";
+  }
+  function changeRows(proposal, current) {
+    const host = $("#recordedChanges");
+    if (!proposal || !proposal.changes?.length) { host.innerHTML = ""; return; }
+    const historical = proposal.state === "SUPERSEDED";
+    const stateLabel = historical ? "Superseded history" : proposal.state === "ACTIVE" ? "Activated replacement" : "Current proposal";
+    host.innerHTML = `<p class="proposal-label" data-proposal-state="${safe(proposal.state)}" data-proposal-id="${safe(proposal.proposal_id)}"><span>${historical ? "Historical proposal · not executable" : stateLabel}</span><span>Generation ${proposal.generation}</span></p>` + proposal.changes.map((change) =>
+      `<div class="change-row"><div class="change-side"><span class="change-label">Accepted · ${safe(activityNames[change.commitment_id] || change.commitment_id)}</span>${clock(change.before_start)}</div><div class="change-side proposed"><span class="change-label">${stateLabel} · ${safe(change.participant)}</span>${clock(change.after_start)}</div></div>`).join("");
+  }
+  function approvals(view, proposal) {
+    const host = $("#recordedApprovals");
+    if (!proposal?.requirements?.length) { host.innerHTML = "<li>No participant decision is attached to this step.</li>"; return; }
+    host.innerHTML = view.approvals.map((item) => {
+      const status = {VALID:"Approval remains valid",RECONSIDER:"Fresh approval required",AWAITING:"Awaiting approval",RECORDED:"Decision recorded",APPROVED_RETAINED:"Approved · retained",APPROVED_RENEWED:"Approved · renewed",HISTORICAL_APPROVAL:"Earlier approval · superseded",SUPERSEDED:"Proposal superseded",APPROVAL_RECORD_MISSING:"Approval record unavailable"}[item.status] || item.status;
+      const cls = item.status.includes("RECONSIDER") || item.status.includes("MISSING") || item.status === "SUPERSEDED" ? "invalid" : item.status.includes("AWAITING") ? "awaiting" : "";
+      const causes = item.changedAssumptions.map(([key,version]) => `Supporting assumption changed: ${safe(assumptionNames[key] || `Unmapped assumption ${key}`)} (now v${version}).`).join(" ");
+      return `<li class="approval-row" data-participant="${safe(item.participant)}" data-approval-status="${safe(item.status)}"><b>${safe(item.participant)}</b><span class="approval-status ${cls}">${safe(status)}</span>${causes ? `<span class="cause">${causes}</span>` : ""}</li>`;
+    }).join("");
+  }
+  function history(state, selected) {
+    const list = (state?.proposals || []).slice().sort((a,b)=>a.generation-b.generation);
+    $("#proposalHistory").textContent = list.length ? `Proposal history: ${list.map((proposal)=>`generation ${proposal.generation} ${proposal.state}${proposal.proposal_id === selected?.proposal_id ? " (shown)" : ""}`).join(" · ")}` : "No recovery proposal exists yet.";
+  }
+  function draw() {
+    const row = evidence.steps[index], state = row.state, trace = evidence.steps.slice(0,index+1).map((item)=>({step:item.action,outcome:item.outcome}));
+    const view = window.PursuitJudgeState.buildPresentation(state, trace);
+    const proposal = view.latest;
+    $("#stepCounter").textContent = `Recorded moment ${index+1} of ${evidence.steps.length} · synthetic event`;
+    $("#stepLabel").textContent = `RECORDED MOMENT ${String(index+1).padStart(2,"0")}`;
+    $("#stepTitle").textContent = titleFor(row);
+    $("#stepOutcome").textContent = statusText(row.outcome || {}, proposal);
+    $("#stepOutcome").dataset.status = row.outcome?.status || proposal?.state || "RECORDED";
+    $("#acceptedTitle").textContent = row.outcome?.status === "ACTIVATED" ? "Accepted replacement" : "Currently accepted plan";
+    planRows(state, proposal);
+    changeRows(proposal, state);
+    approvals(view, proposal);
+    history(state, proposal);
     $("#previous").disabled = index === 0;
-    $("#next").disabled = index === evidence.steps.length - 1;
+    $("#next").disabled = index === evidence.steps.length-1;
+    for (const button of document.querySelectorAll("#journey button")) {
+      button.setAttribute("aria-current", Number(button.dataset.step) === index ? "step" : "false");
+    }
   }
-  function renderTables() {
-    const title = {whole:"Whole plan",commitment:"Commitment content only",participant:"Pursuit dependency scoped"};
-    $("#policyResults").innerHTML = Object.entries(evidence.comparison).map(([key,value]) =>
-      `<div class="comparison-row"><b>${title[key] || key}</b><span>Initial requests ${value.initial_requests}</span><span>Additional ${value.additional_requests}</span><span>Retained ${value.retained}</span><span>Stale approvals kept ${value.invalid_retained_approvals}</span><span>Constraint violations ${value.hard_constraint_violations}</span><span>${value.activation}</span></div>`).join("");
-    $("#sweepResults").innerHTML = Object.entries(evidence.affected_participant_sweep).map(([count,results]) =>
-      `<p><b>${count} of 20 newly affected:</b> whole plan ${results.whole.additional_approval_requests} new requests; commitment content ${results.commitment.additional_approval_requests}; dependency scoped ${results.participant.additional_approval_requests}.</p>`).join("");
+  function drawBenchmark() {
+    const labels = {whole:"Whole-plan approval",commitment:"Commitment-content approval",participant:"Pursuit dependency-scoped approval"};
+    const items = Object.entries(evidence.comparison);
+    $("#policyResults").innerHTML = items.map(([key,value]) => `<div class="comparison-row" data-policy="${safe(key)}"><strong>${safe(labels[key] || key)}</strong><span data-field="initial_requests" data-value="${value.initial_requests}">Initial ${value.initial_requests}</span><span data-field="additional_requests" data-value="${value.additional_requests}">Additional ${value.additional_requests}</span><span data-field="retained" data-value="${value.retained}">Retained ${value.retained}</span><span data-field="invalid_retained_approvals" data-value="${value.invalid_retained_approvals}">Stale kept ${value.invalid_retained_approvals}</span><span data-field="hard_constraint_violations" data-value="${value.hard_constraint_violations}">Violations ${value.hard_constraint_violations}</span><span data-field="activation" data-value="${safe(value.activation)}">${safe(value.activation)}</span></div>`).join("");
+    const whole = evidence.comparison.whole, pursuit = evidence.comparison.participant;
+    const reduction = whole.additional_requests ? Math.round((whole.additional_requests-pursuit.additional_requests)/whole.additional_requests*100) : null;
+    $("#requestReduction").textContent = reduction === null ? "No request reduction can be calculated for this comparison." : `${reduction}% fewer additional approval requests than the whole-plan baseline in this synthetic case.`;
+    const sweep = evidence.affected_participant_sweep;
+    const total = evidence.comparison.whole.initial_requests;
+    $("#sweepResults").innerHTML = Object.keys(sweep).sort((a,b)=>Number(a)-Number(b)).map((count)=>{
+      const scenario = sweep[count];
+    return `<p class="sweep-case" data-affected="${count}"><b>${count} of ${total} affected:</b><span data-policy="whole" data-value="${scenario.whole.additional_approval_requests}">whole plan ${scenario.whole.additional_approval_requests} additional</span><span data-policy="commitment" data-value="${scenario.commitment.additional_approval_requests}">content-only ${scenario.commitment.additional_approval_requests} additional</span><span data-policy="participant" data-value="${scenario.participant.additional_approval_requests}">dependency-scoped ${scenario.participant.additional_approval_requests} additional</span></p>`;
+    }).join("");
   }
-  fetch("/judge-evidence.json", {cache:"no-store"}).then((response) => {
-    if (!response.ok) throw new Error(`Evidence file returned HTTP ${response.status}`);
-    return response.json();
-  }).then((document) => {
-    if (document.recording_type !== "REAL_ENGINE_SYNTHETIC_EXECUTION" || document.execution_mode !== "LOCAL_SYNTHETIC") throw new Error("Evidence provenance is invalid");
-    evidence = document;
-    $("#recordingStatus").textContent = `Recorded at ${new Date(evidence.generated_at_utc).toLocaleString()} · synthetic run · no live AWS calls`;
-    renderTables(); draw();
-  }).catch((error) => { $("#recordingStatus").textContent = `Recorded evidence unavailable: ${error.message}`; });
-  $("#previous").addEventListener("click", () => { if (index > 0) { index--; draw(); } });
-  $("#next").addEventListener("click", () => { if (evidence && index + 1 < evidence.steps.length) { index++; draw(); } });
+  function journeyButtons() {
+    const locate = (test) => evidence.steps.findIndex(test);
+    const choices = [
+      locate((row)=>row.action==="start"), locate((row)=>row.action==="arrival"),
+      locate((row)=>row.action==="propose_first"), locate((row)=>row.action==="approve"),
+      locate((row)=>row.action==="photography_window"), locate((row)=>row.action==="propose_second"),
+      locate((row)=>row.action==="activate_old"),
+      locate((row)=>row.action==="activate_current" && row.outcome?.status==="REJECTED"),
+      locate((row)=>row.action==="approve" && row.participant==="photographer" && row.state?.proposals?.some((proposal)=>proposal.generation>1)),
+      locate((row)=>row.action==="activate_current" && row.outcome?.status==="ACTIVATED"),
+      locate((row)=>row.action==="impossible"), locate((row)=>row.action==="compare")
+    ].filter((step,index,array)=>step>=0 && array.indexOf(step)===index);
+    const label = (step) => {
+      const row=evidence.steps[step];
+      if(row.action==="activate_current") return row.outcome?.status==="ACTIVATED" ? "Replacement activated" : "Premature activation refused";
+      if(row.action==="approve" && row.participant==="photographer" && row.state?.proposals?.some((proposal)=>proposal.generation>1)) return "Photographer renews approval";
+      return momentNames[row.action] || titleFor(row);
+    };
+    $("#journey").innerHTML = choices.map((step)=>`<button type="button" data-step="${step}">${safe(label(step))}</button>`).join("");
+    $("#journey").addEventListener("click",(event)=>{const button=event.target.closest("button[data-step]");if(button){index=Number(button.dataset.step);draw();}});
+  }
+  async function load() {
+    const state = $("#recordingStatus");
+    try {
+      const {response,data} = await window.PursuitHttp.requestJson("/judge-evidence.json",{cache:"no-store"});
+      if (!response.ok) throw new Error(`Evidence file returned HTTP ${response.status}.`);
+      if (data.recording_type!=="REAL_ENGINE_SYNTHETIC_EXECUTION" || data.execution_mode!=="LOCAL_SYNTHETIC" || !Array.isArray(data.steps) || !data.comparison || !data.affected_participant_sweep) throw new Error("Recorded evidence schema or provenance is invalid.");
+      evidence=data; state.classList.remove("error"); $("#retryEvidence").hidden=true; state.textContent=`Recorded engine output · ${evidence.steps.length} steps · not live AWS`;
+      journeyButtons(); drawBenchmark(); draw();
+    } catch(error) { state.textContent=`Recorded evidence unavailable: ${error.message}`; state.classList.add("error"); $("#retryEvidence").hidden=false; }
+  }
+  $("#retryEvidence").addEventListener("click",()=>{ $("#retryEvidence").hidden=true; load(); });
+  $("#restart").addEventListener("click",()=>{if(evidence){index=0;draw();}});
+  $("#previous").addEventListener("click",()=>{if(index>0){index--;draw();}});
+  $("#next").addEventListener("click",()=>{if(evidence&&index<evidence.steps.length-1){index++;draw();}});
+  load();
 })();

@@ -17,11 +17,14 @@ PUBLIC_FILES = (
     "recorded-demo.html",
     "auth-config.js",
     "css/style.css",
-    "css/judge.css",
-    "js/app.js",
+    "css/public.css",
+    "css/recorded.css",
     "js/presentation.js",
     "js/coordinator.js",
     "js/participant.js",
+    "js/http.js",
+    "js/judge-state.js",
+    "js/home.js",
     "js/recorded-demo.js",
     "judge-evidence.json",
 )
@@ -34,7 +37,7 @@ class AssetReferences(html.parser.HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
-        key = "href" if tag == "link" else "src" if tag == "script" else None
+        key = "href" if tag in ("link", "a") else "src" if tag == "script" else None
         value = values.get(key) if key else None
         if value and not re.match(r"^(?:[a-z]+:|//|#)", value, re.I):
             self.references.append(value.split("?", 1)[0].split("#", 1)[0])
@@ -67,9 +70,13 @@ def build_archive(web_root: Path, output: Path) -> tuple[str, ...]:
     names = set(files)
     for name in ("index.html", "coordinator.html", "participant.html", "recorded-demo.html"):
         parser = AssetReferences()
-        parser.feed(files[name].read_text(encoding="utf-8-sig"))
+        source = files[name].read_text(encoding="utf-8-sig")
+        if name == "index.html" and re.search(r"(?:/api/(?:state|action)|localhost|127\.0\.0\.1)", source, re.I):
+            raise ValueError("Public homepage references a local-only endpoint")
+        parser.feed(source)
         for ref in parser.references:
-            normalized = PurePosixPath(ref.lstrip("/"))
+            clean = ref.split("?", 1)[0].split("#", 1)[0]
+            normalized = PurePosixPath("index.html" if clean in ("", "/") else clean.lstrip("/"))
             if ".." in normalized.parts or normalized.as_posix() not in names:
                 raise ValueError(f"{name} references missing or unsafe asset: {ref}")
 

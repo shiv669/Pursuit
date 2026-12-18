@@ -62,13 +62,12 @@
     }
     sessionStorage.removeItem("pursuit.pkce.state");
     sessionStorage.removeItem("pursuit.pkce.verifier");
-    const response = await fetch(new URL("/oauth2/token", config.cognitoDomain), {
+    const {response,data:token} = await window.PursuitHttp.requestJson(new URL("/oauth2/token", config.cognitoDomain), {
       method: "POST", headers: {"content-type": "application/x-www-form-urlencoded"},
       body: new URLSearchParams({grant_type: "authorization_code", client_id: config.clientId,
         code, redirect_uri: redirectUri(), code_verifier: verifier})
     });
     if (!response.ok) throw new Error(`Cognito token exchange failed (${response.status}).`);
-    const token = await response.json();
     if (!token.access_token) throw new Error("Cognito returned no access token.");
     accessToken = token.access_token;
     accessExpiresAt = Date.now() + Math.max(0, Number(token.expires_in || 0) - 30) * 1000;
@@ -83,13 +82,11 @@
   async function api(path, options = {}) {
     if (!accessToken) throw new Error("Sign in before requesting event data.");
     if (view.expired(accessExpiresAt)) { clearSession("Your sign-in session expired."); throw new Error("Your sign-in session expired. Sign in again."); }
-    const response = await fetch(new URL(path, config.apiBaseUrl), {
+    const {response,data:payload} = await window.PursuitHttp.requestJson(new URL(path, config.apiBaseUrl), {
       ...options, headers: {Authorization: `Bearer ${accessToken}`,
         ...(options.body ? {"content-type": "application/json"} : {}),
         ...(options.headers || {})}
     });
-    let payload;
-    try { payload = await response.json(); } catch { payload = {error: "Invalid API response."}; }
     if (!response.ok) {
       const message = view.failureMessage(response.status, payload, response.headers.get("x-amzn-requestid"));
       if (response.status === 401) clearSession(message);

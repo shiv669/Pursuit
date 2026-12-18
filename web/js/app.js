@@ -10,8 +10,8 @@ const describeStatus = {OPTIMAL:"All candidates were checked; this is the lowest
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 async function refresh(){
-  try { const res=await fetch('/api/state',{cache:'no-store'}); const data=await res.json(); setMode(data.mode,data.configuration||{}); if(!res.ok) throw new Error(data.error||'Could not read event'); appState=data.state; render(); }
-  catch(err){appState=null;render();showMessage(err.message,true)}
+  try { const {response:res,data}=await window.PursuitHttp.requestJson('/api/state',{cache:'no-store'}); setMode(data.mode,data.configuration||{}); if(!res.ok) throw new Error(data.error||`Could not read event (HTTP ${res.status}).`); appState=data.state; render(); }
+  catch(err){appState=null;$('modeLabel').textContent='UNAVAILABLE';$('modeDetail').textContent='Local service did not return a valid response';$('footerMode').textContent='Start the local server or retry';render();showMessage(`Local service unavailable: ${err.message}`,true)}
 }
 function setMode(mode,config){
   $('modeLabel').textContent=mode+' MODE';
@@ -21,8 +21,7 @@ function setMode(mode,config){
 async function act(action,extra={}){
   const buttons=[...document.querySelectorAll('button')]; buttons.forEach(b=>b.disabled=true);
   try{
-    const res=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra})});
-    const data=await res.json();
+    const {response:res,data}=await window.PursuitHttp.requestJson('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra})});
     if(!res.ok) throw new Error(data.error||'Command failed');
     appState=data.state; lastOutcome=data.outcome;
     const outcome=data.outcome||{};
@@ -123,7 +122,7 @@ function renderSteps(){
 function refreshButtons(){const ready=!!appState;const names=ready?appState.event.activities.map(a=>a.name):[];const resources=ready?appState.event.resource_windows.map(r=>r[0]):[];const wedding=names.includes('arrival')&&names.includes('photos')&&names.includes('ceremony')&&resources.includes('photographer');$('initBtn').disabled=ready;$('initBtn').textContent=ready?'Event loaded':'Initialize wedding';$('proposalBtn').disabled=!ready||!appState.incoming_disruptions.length||!appState.blocked_commitments.length||!!currentProposal();$('shuttleBtn').disabled=!wedding||appState.incoming_disruptions.some(d=>d.disruption_id==='shuttle-late');$('photoBtn').disabled=!wedding||!appState.incoming_disruptions.some(d=>d.disruption_id==='shuttle-late')||appState.incoming_disruptions.some(d=>d.disruption_id==='photographer-departure');$('customDisruptionBtn').disabled=!ready;}
 async function compare(){
  $('compareBtn').disabled=true;$('comparison').textContent='Calculating from the fair in-memory recovery baseline…';
- try{const res=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'compare',count:20})});const data=await res.json();if(!res.ok)throw new Error(data.error);const rows=data.outcome.results;
+ try{const {response:res,data}=await window.PursuitHttp.requestJson('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'compare',count:20})});if(!res.ok)throw new Error(data.error||`Comparison failed (HTTP ${res.status}).`);const rows=data.outcome.results;
   const keys=[['initial_requests','Initial approval requests'],['additional_requests','Additional requests'],['total_requests','Total requests'],['retained','Approvals retained'],['unaffected_commitments_modified','Unaffected commitments modified'],['hard_constraint_violations','Constraint violations']];
   const sensitivityRows=data.outcome.sensitivity.map(item=>{const whole=item.results.whole,scoped=item.results.participant;return `<tr><td>${item.affected} of 20</td><td>${whole.additional_approval_requests}</td><td>${scoped.additional_approval_requests}</td><td>${whole.approvals_retained}</td><td>${scoped.approvals_retained}</td><td>${escapeHtml(whole.activation)} / ${escapeHtml(scoped.activation)}</td></tr>`;}).join('');
   $('comparison').innerHTML=`<table class="compare-table"><thead><tr><th>Policy</th>${keys.map(x=>`<th>${x[1]}</th>`).join('')}<th>Activation</th></tr></thead><tbody>${['whole','participant'].map(k=>`<tr><td>${k==='whole'?'Whole plan':'Dependency scoped'}</td>${keys.map(([key])=>`<td class="${key==='additional_requests'&&k==='participant'?'good':''}">${rows[k][key]}</td>`).join('')}<td>${escapeHtml(rows[k].activation)}</td></tr>`).join('')}</tbody></table><p class="section-copy">20 synthetic participants ? equal initial authorization scope ? calculated from the in-memory approval policies. Not a real event performance claim.</p><h4>Second disruption sensitivity</h4><table class="compare-table"><thead><tr><th>Initially approved participants affected</th><th>Whole plan asks again</th><th>Pursuit asks again</th><th>Whole retained</th><th>Pursuit retained</th><th>Activation: whole / Pursuit</th></tr></thead><tbody>${sensitivityRows}</tbody></table>`;

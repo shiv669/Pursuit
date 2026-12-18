@@ -4,8 +4,7 @@
   const time = (minutes) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
   const label = (value) => ({arrival:"Shuttle arrival",photos:"Photography",ceremony:"Ceremony",catering:"Catering",speeches:"Speeches",teardown:"Venue teardown"})[value] || value;
   async function request(path, body) {
-    const response = await fetch(path, body ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)} : {});
-    const data = await response.json();
+    const {response,data} = await window.PursuitHttp.requestJson(path, body ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)} : {});
     if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
     return data;
   }

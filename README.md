@@ -6,11 +6,14 @@ An unchanged appointment does not prove continuing consent. If the assumption su
 
 ## See the recovery
 
+- [Public product homepage](https://main.d3gakev12sg9xo.amplifyapp.com/) explains the commitment recovery problem and shows the accepted plan beside the recorded recovery. It works without sign-in.
 - [Recorded judge demonstration](https://main.d3gakev12sg9xo.amplifyapp.com/recorded-demo.html) — synthetic inputs, recorded output from the domain engine and benchmark; not a live computation.
 - [Authenticated coordinator](https://main.d3gakev12sg9xo.amplifyapp.com/coordinator.html)
 - [Authenticated participant](https://main.d3gakev12sg9xo.amplifyapp.com/participant.html)
 
 The coordinator and participant pages require Cognito accounts. The recorded replay is static and isolated from production events and identities.
+
+The public `/` route and `/recorded-demo.html` are static Amplify pages. `/coordinator.html` and `/participant.html` are authenticated production pages. Locally, `/judge.html` is the guided simulated engine demo, while `/` opens the local control room backed by the local command server. Public static pages never call that server's `/api/state` or `/api/action` routes.
 
 ## Architecture
 
@@ -50,7 +53,7 @@ python -m pip install -e .
 python pursuit_web.py --mode local --port 18765
 ```
 
-Open `http://127.0.0.1:18765/judge.html` for the guided local demo. Local participant actions are simulated and do not authenticate against Cognito. Stop the server with Ctrl+C.
+Open `http://127.0.0.1:18765/` for the local control room or `http://127.0.0.1:18765/judge.html` for the guided local demo. Local participant actions are simulated and do not authenticate against Cognito. Stop the server with Ctrl+C.
 
 ## Verification evidence
 
