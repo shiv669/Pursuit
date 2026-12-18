@@ -1,0 +1,85 @@
+"""Build and validate the public static site archive for Amplify."""
+
+from __future__ import annotations
+
+import argparse
+import html.parser
+import os
+from pathlib import Path, PurePosixPath
+import re
+import zipfile
+
+PUBLIC_FILES = (
+    "index.html",
+    "coordinator.html",
+    "participant.html",
+    "auth-config.js",
+    "css/style.css",
+    "js/app.js",
+    "js/coordinator.js",
+    "js/participant.js",
+)
+
+
+class AssetReferences(html.parser.HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.references: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        key = "href" if tag == "link" else "src" if tag == "script" else None
+        value = values.get(key) if key else None
+        if value and not re.match(r"^(?:[a-z]+:|//|#)", value, re.I):
+            self.references.append(value.split("?", 1)[0].split("#", 1)[0])
+
+
+def build_archive(web_root: Path, output: Path) -> tuple[str, ...]:
+    root = web_root.resolve(strict=True)
+    files: dict[str, Path] = {}
+    for name in PUBLIC_FILES:
+        path = root.joinpath(*PurePosixPath(name).parts)
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f"Required public asset is missing or unsafe: {name}")
+        if name == "auth-config.js":
+            config = path.read_text(encoding="utf-8-sig")
+            if re.search(r"(?:client[_-]?secret|access[_-]?token|refresh[_-]?token|private[_-]?key|password)", config, re.I):
+                raise ValueError("Authentication config contains a secret or token field")
+        files[name] = path
+
+    names = set(files)
+    for name in ("index.html", "coordinator.html", "participant.html"):
+        parser = AssetReferences()
+        parser.feed(files[name].read_text(encoding="utf-8-sig"))
+        for ref in parser.references:
+            normalized = PurePosixPath(ref.lstrip("/"))
+            if ".." in normalized.parts or normalized.as_posix() not in names:
+                raise ValueError(f"{name} references missing or unsafe asset: {ref}")
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name in PUBLIC_FILES:
+            archive.write(files[name], arcname=name)
+
+    with zipfile.ZipFile(output) as archive:
+        actual = tuple(archive.namelist())
+        if actual != PUBLIC_FILES or any("\\" in name or name.startswith("/") for name in actual):
+            raise ValueError("Archive layout validation failed")
+        for name in actual:
+            if not archive.read(name):
+                raise ValueError(f"Empty public asset: {name}")
+    return actual
+
+
+def main() -> int:
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--web-root", type=Path, required=True)
+    cli.add_argument("--output", type=Path, required=True)
+    args = cli.parse_args()
+    entries = build_archive(args.web_root, args.output)
+    print(f"Validated {len(entries)} public assets; archive bytes={args.output.stat().st_size}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

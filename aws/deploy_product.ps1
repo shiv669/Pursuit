@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory=$true)][string]$PrivateArtifactBucket,
     [Parameter(Mandatory=$true)][string]$CognitoDomainPrefix,
     [string]$Region = 'ap-southeast-2',
@@ -65,7 +65,7 @@ if (-not $branch) {
     $branch = $createdBranch.branch
 }
 $verifiedBranch = Invoke-AwsJson @('amplify','get-branch','--app-id',$app.appId,'--branch-name',$BranchName,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','20')
-if ($verifiedBranch.branch.branchName -ne $BranchName -or $verifiedBranch.branch.branchArn -notmatch "/apps/$([regex]::Escape($app.appId))/branches/$([regex]::Escape($BranchName))$") { throw 'Amplify branch identity did not match the requested app and branch.' }
+if ($verifiedBranch.branch.branchName -ne $BranchName -or $verifiedBranch.branch.branchArn -ne "$($appDetails.app.appArn)/branches/$BranchName") { throw 'Amplify branch identity did not match the requested app and branch.' }
 $hostName = "$BranchName.$($appDetails.app.defaultDomain)"
 $origin = "https://$hostName"
 $callbacks = "$origin/coordinator.html|$origin/participant.html"
@@ -92,12 +92,12 @@ Invoke-AwsText @('s3api','put-bucket-encryption','--bucket',$PrivateArtifactBuck
 $publicBlock = Invoke-AwsJson @('s3api','get-public-access-block','--bucket',$PrivateArtifactBucket,'--expected-bucket-owner',$account,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','15')
 if (-not $publicBlock.PublicAccessBlockConfiguration.BlockPublicAcls -or -not $publicBlock.PublicAccessBlockConfiguration.IgnorePublicAcls -or -not $publicBlock.PublicAccessBlockConfiguration.BlockPublicPolicy -or -not $publicBlock.PublicAccessBlockConfiguration.RestrictPublicBuckets) { throw 'Artifact bucket public access restrictions did not verify.' }
 $ownership = Invoke-AwsJson @('s3api','get-bucket-ownership-controls','--bucket',$PrivateArtifactBucket,'--expected-bucket-owner',$account,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','15')
-if (-not ($ownership.Rules | Where-Object { $_.ObjectOwnership -eq 'BucketOwnerEnforced' })) { throw 'Artifact bucket ownership enforcement did not verify.' }
+if (-not ($ownership.OwnershipControls.Rules | Where-Object { $_.ObjectOwnership -eq 'BucketOwnerEnforced' })) { throw 'Artifact bucket ownership enforcement did not verify.' }
 $encryption = Invoke-AwsJson @('s3api','get-bucket-encryption','--bucket',$PrivateArtifactBucket,'--expected-bucket-owner',$account,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','15')
 if (-not ($encryption.ServerSideEncryptionConfiguration.Rules | Where-Object { $_.ApplyServerSideEncryptionByDefault.SSEAlgorithm -eq 'AES256' })) { throw 'Artifact bucket encryption did not verify.' }
 
 # Use the already deployed Standard expiry machine; only its exact returned ARN is granted.
-$machines = Invoke-AwsJson @('stepfunctions','list-state-machines','--state-machine-type','STANDARD','--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','20')
+$machines = Invoke-AwsJson @('stepfunctions','list-state-machines','--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','20')
 $table = Invoke-AwsJson @('dynamodb','describe-table','--table-name',$StateTableName,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','20')
 if ($table.Table.TableStatus -ne 'ACTIVE') { throw "Existing DynamoDB table is not ACTIVE: $($table.Table.TableStatus)" }
 $machine = @($machines.stateMachines | Where-Object { $_.name -eq $ExpiryStateMachineName }) | Select-Object -First 1
@@ -110,7 +110,7 @@ $apiZip = Join-Path $env:TEMP 'pursuit-authenticated-api.zip'
 & (Join-Path $PSScriptRoot 'package_authenticated_api.ps1') -OutputPath $apiZip
 if (-not (Test-Path -LiteralPath $apiZip -PathType Leaf)) { throw 'Authenticated API ZIP was not produced.' }
 $apiKey = 'pursuit/authenticated-api/' + [Guid]::NewGuid().ToString('N') + '.zip'
-Invoke-AwsText @('s3','cp',$apiZip,"s3://$PrivateArtifactBucket/$apiKey",'--expected-bucket-owner',$account,'--region',$Region,'--no-cli-pager','--cli-connect-timeout','5','--cli-read-timeout','60') | Out-Null
+Invoke-AwsText @('s3api','put-object','--bucket',$PrivateArtifactBucket,'--key',$apiKey,'--body',$apiZip,'--expected-bucket-owner',$account,'--region',$Region,'--no-cli-pager','--cli-connect-timeout','5','--cli-read-timeout','60') | Out-Null
 $parameters = @(
     "ParameterKey=ApiLambdaS3Bucket,ParameterValue=$PrivateArtifactBucket",
     "ParameterKey=ApiLambdaS3Key,ParameterValue=$apiKey",
@@ -121,7 +121,7 @@ $parameters = @(
     "ParameterKey=StateTableName,ParameterValue=$StateTableName",
     "ParameterKey=ExpiryStateMachineArn,ParameterValue=$($machine.stateMachineArn)"
 )
-$template = 'file://' + ((Join-Path $PSScriptRoot 'authenticated-api.yaml') -replace '\','/')
+$template = 'file://' + ((Join-Path $PSScriptRoot 'authenticated-api.yaml') -replace '\\','/')
 if ($stackExists) {
     $changeName = 'pursuit-update-' + [Guid]::NewGuid().ToString('N').Substring(0,12)
     $changeArgs = @('cloudformation','create-change-set','--stack-name',$stackName,'--change-set-name',$changeName,'--change-set-type','UPDATE','--template-body',$template,'--capabilities','CAPABILITY_NAMED_IAM','--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','120','--parameters') + $parameters
@@ -135,7 +135,7 @@ if ($stackExists) {
 } else {
     $null = Invoke-AwsJson (@('cloudformation','create-stack','--stack-name',$stackName,'--template-body',$template,'--capabilities','CAPABILITY_NAMED_IAM','--tags','Key=Project,Value=Pursuit','Key=Environment,Value=development','--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','120','--parameters') + $parameters)
     $wait = 'stack-create-complete'
-} else { throw "Could not inspect authenticated stack (exit $stackExit): $($stackRaw | Out-String)" }
+}
 $null = Invoke-AwsText @('cloudformation','wait',$wait,'--stack-name',$stackName,'--region',$Region,'--no-cli-pager','--cli-connect-timeout','5','--cli-read-timeout','120')
 $stack = Invoke-AwsJson @('cloudformation','describe-stacks','--stack-name',$stackName,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','30')
 $outputs = @{}; foreach ($output in $stack.Stacks[0].Outputs) { $outputs[$output.OutputKey] = $output.OutputValue }
@@ -146,26 +146,7 @@ $config = @{apiBaseUrl=$outputs.ApiEndpoint; cognitoDomain=$outputs.HostedLogin;
 $web = Join-Path $root 'web'
 $configPath = Join-Path $web 'auth-config.js'
 [IO.File]::WriteAllText($configPath,"window.PURSUIT_AUTH_CONFIG = Object.freeze($config);`n",[Text.UTF8Encoding]::new($false))
-$staticZip = Join-Path $env:TEMP 'pursuit-static-web.zip'
-Remove-Item -LiteralPath $staticZip -Force -ErrorAction SilentlyContinue
-Compress-Archive -Path (Join-Path $web '*') -DestinationPath $staticZip -Force
-$deployment = Invoke-AwsJson @('amplify','create-deployment','--app-id',$app.appId,'--branch-name',$BranchName,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','30')
-$uploadUrl = $deployment.zipUploadUrl; $jobId = $deployment.jobId
-if (-not $uploadUrl -or -not $jobId) { throw 'Amplify did not return a deployment job and upload URL.' }
-# The presigned URL is held in memory and never printed or persisted.
-$null = Invoke-WebRequest -Uri $uploadUrl -Method Put -InFile $staticZip -ContentType 'application/zip' -UseBasicParsing -TimeoutSec 90
-$null = Invoke-AwsJson @('amplify','start-deployment','--app-id',$app.appId,'--branch-name',$BranchName,'--job-id',$jobId,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','30')
-$done = $false
-for ($attempt=0; $attempt -lt 40; $attempt++) {
-    Start-Sleep -Seconds 10
-    $job = Invoke-AwsJson @('amplify','get-job','--app-id',$app.appId,'--branch-name',$BranchName,'--job-id',$jobId,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','20')
-    $status = $job.job.summary.status
-    if ($status -eq 'SUCCEED') { $done=$true; break }
-    if ($status -in @('FAILED','CANCELLED')) { throw "Amplify deployment ended with $status." }
-}
-if (-not $done) { throw 'Amplify deployment did not finish within the bounded 400 second wait.' }
-Write-Output "AMPLIFY_URL=$origin"
-Write-Output "AMPLIFY_JOB_STATUS=$status"
+& (Join-Path $PSScriptRoot 'deploy_frontend.ps1') -AppId $app.appId -BranchName $BranchName -Region $Region -WebRoot $web
 Write-Output "API_ENDPOINT=$($outputs.ApiEndpoint)"
 Write-Output "COGNITO_USER_POOL_ID=$($outputs.UserPoolId)"
 Write-Output "COGNITO_PUBLIC_CLIENT_ID=$($outputs.PublicClientId)"

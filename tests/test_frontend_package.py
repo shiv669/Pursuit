@@ -1,0 +1,60 @@
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+import zipfile
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "aws" / "package_frontend.py"
+SPEC = importlib.util.spec_from_file_location("package_frontend", MODULE_PATH)
+PACKAGER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(PACKAGER)
+
+
+class FrontendPackageTests(unittest.TestCase):
+    def make_site(self, root: Path) -> None:
+        for name in PACKAGER.PUBLIC_FILES:
+            path = root.joinpath(*Path(name).parts)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            content = "window.PURSUIT_AUTH_CONFIG = {};" if name == "auth-config.js" else "asset"
+            if name == "index.html":
+                content = '<link rel="stylesheet" href="/css/style.css"><script src="/js/app.js"></script>'
+            if name == "coordinator.html":
+                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/coordinator.js"></script>'
+            if name == "participant.html":
+                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/participant.js"></script>'
+            path.write_text(content, encoding="utf-8")
+
+    def test_root_zip_paths_and_all_html_references_resolve(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "web"
+            root.mkdir()
+            self.make_site(root)
+            (root / "auth-config.example.js").write_text("must not ship", encoding="utf-8")
+            archive_path = Path(temp) / "site.zip"
+            entries = PACKAGER.build_archive(root, archive_path)
+            self.assertEqual(entries, PACKAGER.PUBLIC_FILES)
+            with zipfile.ZipFile(archive_path) as archive:
+                self.assertNotIn("auth-config.example.js", archive.namelist())
+                self.assertTrue(all("\\" not in name for name in archive.namelist()))
+
+    def test_missing_html_reference_rejects_archive(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "web"
+            root.mkdir()
+            self.make_site(root)
+            (root / "coordinator.html").write_text('<script src="/js/missing.js"></script>', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "references missing"):
+                PACKAGER.build_archive(root, Path(temp) / "site.zip")
+
+    def test_auth_configuration_rejects_secret_fields(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "web"
+            root.mkdir()
+            self.make_site(root)
+            (root / "auth-config.js").write_text('window.config = { clientSecret: "no" };', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "secret or token"):
+                PACKAGER.build_archive(root, Path(temp) / "site.zip")
+
+
+if __name__ == "__main__":
+    unittest.main()
