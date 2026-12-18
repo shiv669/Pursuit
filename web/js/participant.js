@@ -1,5 +1,6 @@
 (() => {
   const config = window.PURSUIT_AUTH_CONFIG;
+  const view = window.PursuitPresentation;
   const status = document.querySelector("#status");
   const loginButton = document.querySelector("#login");
   const logoutButton = document.querySelector("#logout");
@@ -8,8 +9,16 @@
   const accepted = document.querySelector("#accepted");
   const proposals = document.querySelector("#proposals");
   let accessToken = null;
+  let accessExpiresAt = 0;
 
   const say = (message) => { status.textContent = message; };
+  const humanTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  function clearSession(message) {
+    accessToken = null; accessExpiresAt = 0;
+    sessionStorage.setItem("pursuit.event", eventInput.value.trim());
+    loginButton.hidden = false; logoutButton.hidden = true; loadButton.disabled = true;
+    say(`${message} Sign in again to continue. Your event key is retained in this tab.`);
+  }
   const base64url = (bytes) => btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const random = (length = 32) => {
@@ -62,6 +71,7 @@
     const token = await response.json();
     if (!token.access_token) throw new Error("Cognito returned no access token.");
     accessToken = token.access_token;
+    accessExpiresAt = Date.now() + Math.max(0, Number(token.expires_in || 0) - 30) * 1000;
     eventInput.value = sessionStorage.getItem("pursuit.event") || eventInput.value;
     sessionStorage.removeItem("pursuit.event");
     loginButton.hidden = true;
@@ -72,6 +82,7 @@
 
   async function api(path, options = {}) {
     if (!accessToken) throw new Error("Sign in before requesting event data.");
+    if (view.expired(accessExpiresAt)) { clearSession("Your sign-in session expired."); throw new Error("Your sign-in session expired. Sign in again."); }
     const response = await fetch(new URL(path, config.apiBaseUrl), {
       ...options, headers: {Authorization: `Bearer ${accessToken}`,
         ...(options.body ? {"content-type": "application/json"} : {}),
@@ -79,7 +90,11 @@
     });
     let payload;
     try { payload = await response.json(); } catch { payload = {error: "Invalid API response."}; }
-    if (!response.ok) throw new Error(payload.error || `Request rejected (${response.status}).`);
+    if (!response.ok) {
+      const message = view.failureMessage(response.status, payload, response.headers.get("x-amzn-requestid"));
+      if (response.status === 401) clearSession(message);
+      throw new Error(message);
+    }
     return payload;
   }
 
@@ -89,7 +104,7 @@
     if (!commitments.length) accepted.textContent = "No current commitment is assigned to this account.";
     for (const item of commitments) {
       const row = document.createElement("p");
-      row.textContent = `${item.commitment_id} · starts at ${item.start} · ${item.state}`;
+      row.textContent = `${item.commitment_id} · starts at ${humanTime(item.start)} · ${item.state}`;
       accepted.append(row);
     }
     for (const disruption of state.incoming_disruptions || []) {
@@ -115,16 +130,17 @@
       for (const change of proposal.changes || []) {
         const description = document.createElement("p");
         description.className = "cause";
-        description.textContent = `${change.commitment_id}: ${change.before_start} → ${change.after_start}`;
+        description.textContent = `${change.commitment_id}: ${humanTime(change.before_start)} → ${humanTime(change.after_start)}`;
         box.append(description);
       }
       const ownRequirement = (proposal.requirements || [])[0];
       if (ownRequirement?.assumptions?.length) {
-        const context = document.createElement("p");
-        context.className = "cause";
-        context.textContent = "Supporting event assumptions: " + ownRequirement.assumptions
-          .map(([name, version]) => `${name} v${version}`).join(", ");
-        box.append(context);
+        const evidence = document.createElement("details");
+        const summary = document.createElement("summary"); summary.textContent = "Why this change needs your review";
+        const friendly = document.createElement("p"); friendly.className = "cause";
+        friendly.textContent = "This decision depends on: " + ownRequirement.assumptions.map(([name]) => view.assumptionLabel(name)).join("; ");
+        const technical = document.createElement("p"); technical.textContent = "Technical versions: " + ownRequirement.assumptions.map(([name, version]) => `${name} v${version}`).join(", ");
+        evidence.append(summary, friendly, technical); box.append(evidence);
       }
       const valid = (state.valid_approvals?.[proposal.proposal_id] || []).length > 0;
       const previouslyApproved = (state.approvals?.[proposal.proposal_id] || []).length > 0;
@@ -137,8 +153,8 @@
         const changed = (ownRequirement?.assumptions || []).filter(([name, version]) => oldVersions.has(name) && oldVersions.get(name) !== version);
         const cause = document.createElement("p"); cause.className = "cause";
         cause.textContent = changed.length
-          ? `Earlier approval invalidated: ${changed.map(([name, version]) => `${name} changed from v${oldVersions.get(name)} to v${version}`).join(", ")}.`
-          : `Earlier approval belonged to superseded proposal ${earlier.proposal_id}; this proposal requires a fresh decision.`;
+          ? `Earlier approval invalidated: ${changed.map(([name, version]) => `${view.assumptionLabel(name)} changed from version ${oldVersions.get(name)} to ${version}`).join(", ")}.`
+          : `Earlier approval belonged to superseded proposal ${earlier.proposal_id}; this proposal requires a fresh decision because its approved content or dependencies differ.`;
         box.append(cause);
       }
       const decisionStatus = document.createElement("p");
@@ -185,11 +201,11 @@
       render(state);
       say(`Event loaded at revision ${state.revision}. Only your assigned commitments are shown.`);
     } catch (error) { say(error.message); }
-    finally { loadButton.disabled = false; }
+    finally { loadButton.disabled = !accessToken; }
   }
 
   function signOut() {
-    accessToken = null;
+    accessToken = null; accessExpiresAt = 0;
     loginButton.hidden = false;
     logoutButton.hidden = true;
     loadButton.disabled = true;

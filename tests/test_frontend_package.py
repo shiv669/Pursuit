@@ -19,9 +19,9 @@ class FrontendPackageTests(unittest.TestCase):
             if name == "index.html":
                 content = '<link rel="stylesheet" href="/css/style.css"><script src="/js/app.js"></script>'
             if name == "coordinator.html":
-                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/coordinator.js"></script>'
+                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/presentation.js"></script><script src="/js/coordinator.js"></script>'
             if name == "participant.html":
-                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/participant.js"></script>'
+                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/presentation.js"></script><script src="/js/participant.js"></script>'
             path.write_text(content, encoding="utf-8")
 
     def test_root_zip_paths_and_all_html_references_resolve(self):

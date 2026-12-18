@@ -50,7 +50,7 @@ if ($status -ne 'SUCCEED') { throw "Amplify deployment did not finish within $($
 $origin = "https://$BranchName.$($app.app.defaultDomain)"
 $checks = @{
     '/coordinator.html'='text/html'; '/participant.html'='text/html';
-    '/css/style.css'='text/css'; '/js/app.js'='javascript';
+    '/css/style.css'='text/css'; '/js/app.js'='javascript'; '/js/presentation.js'='javascript';
     '/js/coordinator.js'='javascript'; '/js/participant.js'='javascript';
     '/auth-config.js'='javascript'
 }

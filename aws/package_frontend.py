@@ -16,6 +16,7 @@ PUBLIC_FILES = (
     "auth-config.js",
     "css/style.css",
     "js/app.js",
+    "js/presentation.js",
     "js/coordinator.js",
     "js/participant.js",
 )
