@@ -37,20 +37,20 @@ flowchart LR
 | Amplify Hosting | Static coordinator, participant and recorded demo pages |
 | CloudWatch Logs | Runtime output; event-scoped query collector is provided |
 
-CloudWatch correlation for the latest acceptance has not been verified. Its report contains null client request IDs; this does not negate the successful API responses. After correcting PowerShell query argument serialization, a real `logs start-query` attempt exited 255 before returning a query ID. The AWS CLI response did not identify the cause in the sanitized output. The deployed API Lambda version's structured telemetry status is not independently confirmed here.
+CloudWatch Logs Insights returned **35 records** for the event-scoped query. The result contained 33 `pursuit.api` records with 33 distinct Lambda request IDs and two workflow records, both marked `RUNNING`. API outcome records included event creation, two member assignments, two disruptions, two proposals, three approvals, three refusals, and one activation. Refusal reasons included `APPROVAL_REQUIRED`, `SUPERSEDED`, and `OTHER`. HTTP statuses were 200 (28), 201 (1), 403 (1), and 409 (3). These are log-record counts, not proof that every client request or state transition is represented. The query filtered by the unique test event key, but returned fields omit that key, proposal IDs, and command IDs. The two `RUNNING` workflow records do not establish expiry completion. This is event-scoped operational evidence with partial request correlation, not a complete audit trail. API Gateway's unauthenticated 401 is outside Lambda logs.
 
 ## Local quickstart
 
 Windows PowerShell, Python 3.11 or newer. From a fresh checkout:
 
 ```powershell
-py -3.11 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e .
-python pursuit_web.py --mode local --port 8765
+python pursuit_web.py --mode local --port 18765
 ```
 
-Open `http://127.0.0.1:8765/judge.html` for the guided local demo. Local participant actions are simulated and do not authenticate against Cognito. Stop the server with Ctrl+C.
+Open `http://127.0.0.1:18765/judge.html` for the guided local demo. Local participant actions are simulated and do not authenticate against Cognito. Stop the server with Ctrl+C.
 
 ## Verification evidence
 
@@ -116,7 +116,7 @@ Run the event-scoped CloudWatch collector after confirming the API log group and
 .\scripts\query_acceptance_logs.ps1 -EventId 'pursuit-live-55c5d78924fd'
 ```
 
-It validates the synthetic event ID, sends `start-query` input as a temporary UTF-8 JSON file to avoid Windows PowerShell native argument quoting, polls within a configured bound, and writes results to `%TEMP%`. It does not query other events. A completed query has not yet been observed.
+It validates the synthetic event ID, sends `start-query` input as a temporary UTF-8 JSON file to avoid Windows PowerShell native argument quoting, polls within a configured bound, and writes results to `%TEMP%`. It does not query other events. The completed query described above returned 35 records and did not establish final workflow expiry.
 
 ## Limits and status
 
@@ -128,4 +128,4 @@ It validates the synthetic event ID, sends `start-query` input as a temporary UT
 - Bedrock inference was unavailable in this account (`NOT_AUTHORIZED` / operation not allowed). Pursuit's recovery and authorization do not depend on Bedrock; no live model results are claimed.
 - This is an individually developed hackathon project. The AWS resources and acceptance evidence are specific to its synthetic test environment.
 
-Detailed evidence and optional evaluation notes: [acceptance and Bedrock](docs/acceptance-and-bedrock.md), [release acceptance matrix](docs/release-acceptance.md), and [CloudWatch collection](docs/cloudwatch-acceptance-query.md).
+Detailed evidence: [submission evidence index](docs/submission-evidence.md), [release acceptance matrix](docs/release-acceptance.md), [CloudWatch collection](docs/cloudwatch-acceptance-query.md), and [video recording checklist](docs/video-recording-checklist.md). Optional model notes: [acceptance and Bedrock](docs/acceptance-and-bedrock.md).

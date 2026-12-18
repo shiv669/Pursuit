@@ -1,12 +1,20 @@
 # Pursuit acceptance evidence
 
-The API Lambda implementation emits one structured JSON record per invocation
-to `/aws/lambda/pursuit-dev-api`. Deployment of the current telemetry version
-has not been independently established. The local implementation records the Lambda invocation ID (`context.aws_request_id`),
-synthetic event key, proposal key when present, revision, status, refusal
-category, approval summary counts, and Lambda duration. They exclude JWTs,
-Cognito subjects, email addresses, command bodies, and natural-language notes.
-Step Functions start outcomes are recorded separately with the same request ID.
+The API Lambda implementation emits structured JSON records to
+`/aws/lambda/pursuit-dev-api`. The local implementation records Lambda request
+ID, synthetic event key, proposal key when present, revision, status, refusal
+category, approval summary counts, and duration. It excludes JWTs, Cognito
+subjects, email addresses, command bodies, and natural-language notes.
+
+The sanitized live result at
+`%TEMP%\pursuit-cloudwatch-pursuit-live-55c5d78924fd.json` completed with 35
+records: 33 `pursuit.api` records and 2 `pursuit.workflow` records. API outcomes
+included `CREATED` (1), `MEMBER_ASSIGNED` (2), `RECORDED` (2), `PROPOSED` (2),
+`APPROVED` (3), `REJECTED` (3), and `ACTIVATED` (1). The API records had 33
+distinct request IDs. HTTP status counts were 200 (28), 201 (1), 403 (1), and
+409 (3). Both workflow records were `RUNNING`, which does not establish expiry
+completion. These are log-record counts; they do not prove a complete set of
+requests or transitions.
 
 Run the PowerShell collector after the API Lambda logging code is deployed.
 Pass the synthetic event key from the sanitized acceptance report:
@@ -23,22 +31,17 @@ writes results under the Windows temporary directory. Regression coverage
 exercises JSON serialization, hyphenated IDs, invalid IDs, terminal query
 failure, and poll exhaustion.
 
-The previous invocation passed the full expression as a native
-`--query-string` argument. A local Windows PowerShell 5.1 argv probe reproduced
-the failure mechanism: embedded quotes around `pursuit-live-55c5d78924fd` were
-removed before the child process received the argument, leaving the suffix as
-an unexpected query token. The Logs Insights expression itself is valid. JSON
-file input avoids that native argument quoting layer.
+The previous invocation passed the expression through a native
+`--query-string` argument. A local PowerShell argv probe showed embedded quotes
+were removed. Passing the start-query request as a UTF-8 JSON file fixed that
+serialization issue, and the corrected live query completed.
 
-The latest live acceptance report returned null client-visible API request IDs
-for all operations. Its authenticated HTTP outcomes still passed. The local
-Lambda log field is a Lambda invocation ID, not the API Gateway request ID. A
-live `logs start-query` attempt after the argument fix exited 255 without a
-query ID; the sanitized script did not identify the underlying AWS CLI cause.
-No CloudWatch correlation result is established. If current telemetry code is
-absent from the deployed Lambda, historical records will not contain those
-fields. A missing correlation record is not evidence that the application
-operation failed.
+The query filters on a unique synthetic event key, but the selected result
+fields omit `event_id`, proposal IDs, and command IDs. It demonstrates
+event-scoped retrieval and distinct request IDs for API records, not complete
+command-to-workflow correlation. Lambda request IDs are not client-visible API
+request IDs. API Gateway 401 rejections occur before Lambda and are not
+represented. This is operational evidence, not an immutable audit ledger.
 
 Equivalent CloudWatch Logs Insights query:
 
