@@ -370,8 +370,14 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 return self._send(502, {"mode": self.service.mode, "event_status": "ERROR",
                                         "error": str(exc), "state": None})
-        if route == "/" or route in ("/app.js", "/style.css"):
-            file = ROOT / ("index.html" if route == "/" else route.lstrip("/"))
+        static_files = {"/": ROOT / "index.html", "/app.js": ROOT / "app.js",
+            "/style.css": ROOT / "style.css", "/participant.html": ROOT / "web" / "participant.html",
+            "/participant.js": ROOT / "web" / "participant.js",
+            "/auth-config.js": ROOT / "web" / "auth-config.js"}
+        if route in static_files:
+            file = static_files[route]
+            if not file.is_file():
+                return self._send(404, {"error": "participant authentication configuration is not installed"})
             return self._send(200, file.read_bytes(),
                 "text/html; charset=utf-8" if file.suffix == ".html" else
                 "text/javascript; charset=utf-8" if file.suffix == ".js" else "text/css; charset=utf-8")

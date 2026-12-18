@@ -50,6 +50,7 @@ class CommandProcessor:
                 if req.participant not in valid)) if proposal.state == recovery.ProposalState.PROPOSED else ())
         return {
             "event_id": event_id, "revision": revision,
+            "memberships": dict(aggregate.get("memberships", {})),
             "event": store.event,
             "participants": {c.commitment_id: c.participant for c in store.active.commitments},
             "assumptions": dict(store.assumptions),
@@ -122,9 +123,14 @@ class CommandProcessor:
 
     def _apply(self, event_id, command, aggregate):
         kind = command.get("type")
+        actor_subject = command.get("_authenticated_subject")
         if kind == "create_event":
             if aggregate is not None:
                 raise CommandError("event already exists")
+            if actor_subject is not None:
+                creator = command.get("memberships", {}).get(actor_subject, {})
+                if creator.get("role") != "COORDINATOR":
+                    raise CommandError("authenticated event creator must be its coordinator")
             event = command["event"]
             if not isinstance(event, core.Event):
                 event = decode(event)
@@ -133,13 +139,36 @@ class CommandProcessor:
             scope = command.get("approval_scope", "participant")
             store = recovery.RecoveryStore(plan, set(participants.values()), event=event,
                                            approval_scope=scope)
-            aggregate = {"store": store_snapshot(store), "history": []}
+            aggregate = {"store": store_snapshot(store), "history": [],
+                         "memberships": dict(command.get("memberships", {}))}
             return aggregate, {"status": "CREATED", "plan_version": plan.version}
 
         if aggregate is None:
             raise CommandError("event not found")
         aggregate = decode(aggregate)
         store = store_restore(aggregate["store"])
+        if actor_subject is not None:
+            membership = aggregate.get("memberships", {}).get(actor_subject)
+            if membership is None:
+                raise CommandError("authenticated identity is not an event member")
+            coordinator_only = {"assign_member", "record_disruption", "generate_proposal", "activate"}
+            participant_only = {"approve", "reject_proposal"}
+            if kind in coordinator_only and membership.get("role") != "COORDINATOR":
+                raise CommandError("coordinator membership changed before command commit")
+            if kind in participant_only and (membership.get("role") != "PARTICIPANT"
+                    or membership.get("participant") != command.get("participant")):
+                raise CommandError("participant membership changed before command commit")
+        if kind == "assign_member":
+            subject = str(command["subject"])
+            role = command["role"]
+            if role not in ("COORDINATOR", "PARTICIPANT"):
+                raise CommandError("role must be COORDINATOR or PARTICIPANT")
+            participant = command.get("participant")
+            if role == "PARTICIPANT" and participant not in store.authorized:
+                raise CommandError("participant is not assigned to this event")
+            memberships = aggregate.setdefault("memberships", {})
+            memberships[subject] = {"role": role, "participant": participant}
+            return aggregate, {"status": "MEMBER_ASSIGNED", "subject": subject, "role": role}
         if kind == "record_disruption":
             disruption = command["disruption"]
             if not isinstance(disruption, recovery.ObservedDisruption):
@@ -177,14 +206,14 @@ class CommandProcessor:
             outcome = {"status": "WORKFLOW_STATUS_RECORDED", "proposal_id": command["proposal_id"],
                        "workflow_status": command["status"]}
         elif kind == "approve":
-            if command.get("identity_mode") != "SIMULATED_PARTICIPANT":
-                raise CommandError("CLI prototype approvals require an explicitly simulated participant")
+            if command.get("identity_mode") not in ("SIMULATED_PARTICIPANT", "COGNITO_AUTHENTICATED"):
+                raise CommandError("approval requires an identified participant")
             approval = store.approve(command["proposal_id"], command["participant"], command["content_hash"])
             outcome = {"status": "APPROVED", "participant": approval.participant,
                        "proposal_id": command["proposal_id"]}
         elif kind == "reject_proposal":
-            if command.get("identity_mode") != "SIMULATED_PARTICIPANT":
-                raise CommandError("CLI prototype rejections require an explicitly simulated participant")
+            if command.get("identity_mode") not in ("SIMULATED_PARTICIPANT", "COGNITO_AUTHENTICATED"):
+                raise CommandError("rejection requires an identified participant")
             store.reject(command["proposal_id"], command["participant"])
             outcome = {"status": "PROPOSAL_REJECTED", "proposal_id": command["proposal_id"]}
         elif kind == "activate":

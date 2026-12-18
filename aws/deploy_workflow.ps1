@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Region = 'ap-southeast-2',
     [string]$FunctionName = 'pursuit-dev-command',
     [string]$StateMachineName = 'pursuit-dev-proposal-expiry',
@@ -10,14 +10,43 @@ if (-not $ConfirmResources) { throw 'Standard Workflows incur transition charges
 $aws = (Get-Command aws -ErrorAction Stop).Source
 $work = Join-Path $env:TEMP 'pursuit-expiry-deploy'
 New-Item -ItemType Directory -Path $work -Force | Out-Null
-function AwsJson([string[]]$Args) {
+function AwsJson([string[]]$CliArgs) {
     $old = $ErrorActionPreference
-    try { $ErrorActionPreference = 'Continue'; $raw = & $aws @Args 2>&1; $code = $LASTEXITCODE }
+    try { $ErrorActionPreference = 'Continue'; $raw = & $aws @CliArgs 2>&1; $code = $LASTEXITCODE }
     finally { $ErrorActionPreference = $old }
     if ($code -ne 0) { throw "AWS CLI failed ($code): $($raw | Out-String)" }
     $text = $raw | Out-String
     if ([string]::IsNullOrWhiteSpace($text)) { return $null }
     return ($text | ConvertFrom-Json)
+}
+function Test-AwsResource {
+    param(
+        [string]$ExpectedError,
+        [string[]]$CliArgs
+    )
+
+    $previous = $ErrorActionPreference
+
+    try {
+        $ErrorActionPreference = 'Continue'
+        $result = & $aws @CliArgs 2>&1
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previous
+    }
+
+    if ($code -eq 0) {
+        return $true
+    }
+
+    $message = $result | Out-String
+
+    if ($message -match [regex]::Escape($ExpectedError)) {
+        return $false
+    }
+
+    throw "Unexpected AWS failure ($code): $message"
 }
 function WriteJson([string]$Path, $Value) {
     [IO.File]::WriteAllText($Path, ($Value | ConvertTo-Json -Depth 30), [Text.UTF8Encoding]::new($false))
@@ -33,8 +62,8 @@ $roleArn = "arn:aws:iam::${account}:role/${WorkflowRoleName}"
 $trustPath = Join-Path $work 'trust.json'
 WriteJson $trustPath @{ Version='2012-10-17'; Statement=@(@{ Effect='Allow'; Principal=@{ Service='states.amazonaws.com' }; Action='sts:AssumeRole';
     Condition=@{ StringEquals=@{'aws:SourceAccount'=$account}; ArnLike=@{'aws:SourceArn'=$machineArn} } }) }
-$null = & $aws iam get-role --role-name $WorkflowRoleName --region $Region --no-cli-pager 2>&1
-if ($LASTEXITCODE -ne 0) {
+$roleExists = Test-AwsResource -ExpectedError "NoSuchEntity" -CliArgs @("iam","get-role","--role-name",$WorkflowRoleName,"--region",$Region,"--no-cli-pager")
+if (-not $roleExists) {
     $null = AwsJson @('iam','create-role','--role-name',$WorkflowRoleName,'--assume-role-policy-document',"file://$trustPath",'--tags','Key=Project,Value=Pursuit','Key=Environment,Value=development','--region',$Region,'--no-cli-pager','--output','json')
     Start-Sleep -Seconds 5
 } else {
@@ -51,15 +80,15 @@ $definition = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'proposal-expiry
 $definition = $definition.Replace('LAMBDA_ARN',$functionArn)
 $definitionPath = Join-Path $work 'definition.json'
 [IO.File]::WriteAllText($definitionPath,$definition,[Text.UTF8Encoding]::new($false))
-$null = & $aws stepfunctions describe-state-machine --state-machine-arn $machineArn --region $Region --no-cli-pager 2>&1
-if ($LASTEXITCODE -eq 0) {
+$machineExists = Test-AwsResource -ExpectedError "StateMachineDoesNotExist" -CliArgs @("stepfunctions","describe-state-machine","--state-machine-arn",$machineArn,"--region",$Region,"--no-cli-pager")
+if ($machineExists) {
     $machineTags = AwsJson @('stepfunctions','list-tags-for-resource','--resource-arn',$machineArn,'--region',$Region,'--no-cli-pager','--output','json')
     if (-not ($machineTags.tags | Where-Object { $_.key -eq 'Project' -and $_.value -eq 'Pursuit' })) {
         throw 'Refusing to update an existing same-named state machine without the Pursuit project tag.'
     }
     $null = AwsJson @('stepfunctions','update-state-machine','--state-machine-arn',$machineArn,'--role-arn',$roleArn,'--definition',"file://$definitionPath",'--region',$Region,'--no-cli-pager','--output','json')
 } else {
-    $null = AwsJson @('stepfunctions','create-state-machine','--name',$StateMachineName,'--type','STANDARD','--role-arn',$roleArn,'--definition',"file://$definitionPath",'--tags','Key=Project,Value=Pursuit','Key=Environment,Value=development','--region',$Region,'--no-cli-pager','--output','json')
+    $null = AwsJson @('stepfunctions','create-state-machine','--name',$StateMachineName,'--type','STANDARD','--role-arn',$roleArn,'--definition',"file://$definitionPath",'--tags','key=Project,value=Pursuit','key=Environment,value=development','--region',$Region,'--no-cli-pager','--output','json')
 }
 $startPolicyPath = Join-Path $work 'lambda-start-policy.json'
 WriteJson $startPolicyPath @{ Version='2012-10-17'; Statement=@(@{ Effect='Allow'; Action=@('states:StartExecution'); Resource=$machineArn }) }
@@ -84,3 +113,5 @@ for ($attempt=0; $attempt -lt 10; $attempt++) {
 if (-not $ready) { throw 'State machine did not become ACTIVE within the bounded readiness window.' }
 Write-Output "Ready: $machineArn"
 Write-Output 'The existing DynamoDB policy was not changed.'
+
+

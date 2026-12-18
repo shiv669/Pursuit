@@ -63,3 +63,26 @@ node --check app.js
 ```
 
 The HTTP regression requires a fresh local server on port 8765. The approval sweep uses synthetic events and calculates all counts from actual proposal transitions; it is not evidence of real-world execution time.
+
+## Authenticated participant API (prepared, not deployed)
+
+The Cognito/API Gateway path is separate from the existing command Lambda and workflow. `pursuit_api.py` accepts only the listed HTTP routes, reads the authenticated subject from API Gateway's verified JWT context, checks event membership stored in the DynamoDB aggregate, and derives the participant label and approval hash on the server. `pursuit_api_lambda.py` is a separate Lambda entry point. The coordinator role is granted through the Cognito `pursuit-coordinators` group; event-specific participant roles are assigned by the coordinator and stored by subject ID. Browser supplied participant names do not grant authority.
+
+Local authorizer tests use simulated API Gateway claims. They do not prove Cognito token signatures, a deployed authorizer, or live multi-user behavior. The new Cognito user pool, authenticated API Lambda, and HTTP API have **not** been deployed. Existing recovery Lambda, DynamoDB table, and expiry workflow are not changed by the authenticated API template.
+
+After approving the new Cognito, API Gateway, Lambda, and CloudWatch resources, use an existing private S3 artifact bucket and the exact static-site callback and origin URLs:
+
+```powershell
+.\aws\deploy_authenticated_api.ps1 -Region ap-southeast-2 -PrivateArtifactBucket '<existing-private-bucket>' -CognitoDomainPrefix '<globally-unique-prefix>' -CallbackUrl 'https://<site-host>/participant.html' -AllowedOrigin 'https://<site-host>' -ConfirmResources
+```
+
+The script refuses to update an already existing authenticated API stack. It packages the six required Python modules, uploads the archive to the supplied bucket, creates a separate Cognito/API/Lambda stack, then reports its public endpoint and Cognito identifiers. It does not create or modify the existing wedding command Lambda, state table, or Step Functions machine. The stack creation can incur Cognito MAU, Lambda, API Gateway, and CloudWatch charges. A private artifact bucket must already exist; the script does not create one.
+
+Copy `web/auth-config.example.js` to the ignored local `web/auth-config.js` and replace its four public values with the stack outputs. These values are identifiers and endpoints, not secrets. Do not put a client secret or AWS credentials in this file. The participant screen uses Cognito authorization code flow with PKCE, holds the access token in page memory, and calls only the authenticated API. It has no local or unauthenticated write fallback.
+
+Verify the local API boundary with:
+
+```powershell
+python pursuit_auth_tests.py
+node --check web/participant.js
+```

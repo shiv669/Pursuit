@@ -77,7 +77,19 @@ if (Invoke-AwsChecked -ExpectedError "ResourceNotFoundException" -CliArgs @("lam
     aws lambda update-function-code --function-name $FunctionName --zip-file "fileb://$zip" --region $Region
     if ($LASTEXITCODE -ne 0) { throw 'Lambda code update failed.' }
     aws lambda wait function-updated --function-name $FunctionName --region $Region
-    aws lambda update-function-configuration --function-name $FunctionName --role $roleArn --runtime python3.12 --handler pursuit_lambda.handler --timeout 30 --memory-size 256 --environment "Variables={PURSUIT_TABLE=$TableName}" --region $Region
+    $existing = aws lambda get-function-configuration --function-name $FunctionName --region $Region --no-cli-pager --output json | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0) { throw 'Existing Lambda configuration could not be read.' }
+    $variables = @{}
+    if ($existing.Environment -and $existing.Environment.Variables) {
+        foreach ($property in $existing.Environment.Variables.PSObject.Properties) { $variables[$property.Name] = $property.Value }
+    }
+    $variables['PURSUIT_TABLE'] = $TableName
+    $environmentPath = Join-Path $env:TEMP 'pursuit-preserved-lambda-environment.json'
+    [IO.File]::WriteAllText($environmentPath, (@{ Variables = $variables } | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
+    aws lambda update-function-configuration --function-name $FunctionName --role $roleArn --runtime python3.12 --handler pursuit_lambda.handler --timeout 30 --memory-size 256 --environment "file://$environmentPath" --region $Region
+    if ($LASTEXITCODE -ne 0) { throw 'Lambda configuration update failed.' }
+    aws lambda wait function-updated --function-name $FunctionName --region $Region --no-cli-pager
+    if ($LASTEXITCODE -ne 0) { throw 'Lambda configuration update waiter failed.' }
 } else {
     aws lambda create-function --function-name $FunctionName --runtime python3.12 --role $roleArn --handler pursuit_lambda.handler --zip-file "fileb://$zip" --timeout 30 --memory-size 256 --environment "Variables={PURSUIT_TABLE=$TableName}" --tags Project=Pursuit,Environment=development --region $Region
 }
