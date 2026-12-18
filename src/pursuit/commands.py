@@ -18,6 +18,9 @@ class EventNotFound(CommandError):
     pass
 
 
+MAX_SEARCH_BOUND = 40000
+
+
 class CommandProcessor:
     def __init__(self, repository: Repository, conflict_retries: int = 3):
         self.repository = repository
@@ -180,7 +183,12 @@ class CommandProcessor:
             now = int(time.time())
             if deadline <= now or deadline > now + 30 * 24 * 3600:
                 raise CommandError("proposal deadline must be in the next 30 days")
-            search = store.search(int(command.get("search_bound", 20000)))
+            requested_bound = command.get("search_bound", 20000)
+            if isinstance(requested_bound, bool) or not isinstance(requested_bound, int):
+                raise CommandError("search_bound must be an integer from 1 to 40000")
+            if not 1 <= requested_bound <= MAX_SEARCH_BOUND:
+                raise CommandError("search_bound must be an integer from 1 to 40000")
+            search = store.search(requested_bound)
             if search.result.plan is None:
                 return None, {"status": search.result.status.value, "explored": search.result.explored}
             proposal = store.create_proposal(command["proposal_id"], search.result.plan.start_map(),

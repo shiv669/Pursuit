@@ -1,25 +1,29 @@
-# Repository Guidelines
+# Pursuit repository guide
 
-## Project Structure & Module Organization
+Pursuit is a commitment recovery prototype. It keeps accepted commitments separate from observed disruptions and proposed replacements, and binds approvals to both proposal content and relevant assumptions.
 
-The repository currently has no source tree, tests, assets, or Git metadata. Keep future application code in clearly named top-level directories such as `src/`, `tests/`, and `assets/`. Group modules by responsibility, and place shared test fixtures under `tests/fixtures/` rather than alongside production code.
+## Layout
 
-## Build, Test, and Development Commands
+- `src/pursuit/`: domain search, recovery approvals, command boundary, persistence, API and Lambda adapters.
+- `web/`: static public pages, authenticated pages and recorded synthetic evidence.
+- `tests/`: Python regressions, independent fixtures and browser acceptance checks.
+- `benchmarks/`: synthetic policy and solver comparisons.
+- `aws/`: PowerShell 5.1 packaging and AWS CLI deployment scripts.
+- `docs/`: evidence, release limits and recording materials.
 
-No build system or runtime has been established yet. When adding one, document the canonical setup, local run, and test commands in this file and expose them through the project’s standard manifest (for example, `pyproject.toml`, `package.json`, or a `Makefile`). Run the documented checks from the repository root.
+## Local checks
 
-## Coding Style & Naming Conventions
+Python 3.11 or newer is required. From the repository root:
 
-Follow the formatter and linter adopted by the chosen language ecosystem; keep configuration checked into the repository so local and CI results agree. Use descriptive names that reflect a module’s purpose, and avoid abbreviations unless they are standard in the domain. Keep functions focused and document non-obvious behavior at its point of use.
+```powershell
+python -m pip install -e .
+python -m unittest discover -s tests -p 'test_*.py' -v
+python pursuit_audit.py
+python pursuit_randomized_tests.py
+```
 
-## Testing Guidelines
+Run the local interface with `python pursuit_web.py --mode local --port 18765`. It uses local state and simulated participant actions; it is not the authenticated AWS application. `web/recorded-demo.html` replays generated static evidence and does not execute fresh commands.
 
-There is no test framework or coverage target yet. Add tests with new behavior and bug fixes, mirror source module paths in the test tree, and use names that state the behavior under test (for example, `test_<behavior>` in Python or `<module>.test.*` in JavaScript). Record the command contributors should run before submitting changes.
+## AWS and credentials
 
-## Commit & Pull Request Guidelines
-
-No Git history is available to establish commit conventions. Write concise, imperative commit subjects, such as `Add input validation`. Pull requests should describe the change and its motivation, list relevant tests or explain why none were run, link related issues when applicable, and include screenshots for user-facing visual changes.
-
-## Security & Configuration
-
-Keep credentials and machine-specific settings out of source control. Provide safe example configuration with placeholder values when configuration is introduced, and document required environment variables alongside the feature that uses them.
+AWS deployment and operational verification use AWS CLI from the operator's PowerShell session. Never commit `auth-config.js`, credentials, tokens, browser state, raw acceptance reports or generated private logs. The public frontend contains only the Cognito public client configuration. Review `aws/README.md` and deployment-script parameters before any AWS operation. Do not provision, update, or delete AWS resources without the project's explicit authorization.

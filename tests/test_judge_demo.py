@@ -49,6 +49,7 @@ class JudgeDemoTests(unittest.TestCase):
     def test_alternate_arrival_can_leave_photo_time_unchanged_but_invalidate_assumption(self):
         demo = JudgeDemo()
         demo.act("start")
+        before = demo.state()["state"]["accepted_plan"]
         demo.act("arrival", value=945)
         first = demo.act("propose_first")
         first_state = demo.state()["state"]
@@ -61,9 +62,23 @@ class JudgeDemoTests(unittest.TestCase):
         second_state = demo.state()["state"]
         p2 = next(p for p in second_state["proposals"] if p.proposal_id == second["proposal_id"])
         photo_change_2 = next(change for change in p2.changes if change.commitment_id == "photos")
+        self.assertEqual(photo_change_1.after_start, 965)
         self.assertEqual(photo_change_2.after_start, photo_change_1.after_start)
         self.assertEqual(second_state["valid_approvals"][second["proposal_id"]], ("shuttle",))
         self.assertEqual(second_state["approvals_requiring_reconsideration"][second["proposal_id"]], ("photographer",))
+        old_requirement = next(r for r in p1.requirements if r.participant == "photographer")
+        new_requirement = next(r for r in p2.requirements if r.participant == "photographer")
+        self.assertEqual(dict(old_requirement.assumptions).get("window:photos"), 1)
+        self.assertEqual(dict(new_requirement.assumptions).get("window:photos"), 2)
+        self.assertEqual(demo.act("activate_old")["status"], "REJECTED")
+        self.assertEqual(demo.act("activate_current")["status"], "REJECTED")
+        self.assertEqual(demo.state()["state"]["accepted_plan"], before)
+        self.assertEqual(demo.act("approve", "photographer")["status"], "APPROVED")
+        self.assertEqual(demo.act("activate_current")["status"], "ACTIVATED")
+        final_state = demo.state()["state"]
+        final_photos = next(c for c in final_state["accepted_plan"].commitments if c.commitment_id == "photos")
+        self.assertEqual(final_photos.start, photo_change_1.after_start)
+        self.assertEqual(final_state["accepted_plan"].version, 2)
         with self.assertRaises(ValueError):
             demo.act("arrival", value=10000)
 

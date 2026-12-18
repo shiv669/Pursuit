@@ -23,7 +23,8 @@ the authorization header.
 
 The acceptance fixture's first search is **FEASIBLE**, not proven optimal, with
 the configured 40,000-state bound. The latest sanitized live report was
-inspected at `%TEMP%\pursuit-live-55c5d78924fd-PASSED.json`: 24 stages and 58/58
+inspected in the private acceptance report and summarized in
+`docs/evidence/live-acceptance-summary.json`: 24 stages and 58/58
 assertions passed across three distinct Cognito identities. The fixture was
 synthetic; browser authentication and API operations were live in
 `ap-southeast-2`. See `release-acceptance.md` for the scope and limits.

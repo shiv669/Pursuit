@@ -30,6 +30,15 @@ try {
     }
     if ('pursuit_api_lambda.py' -notin $included) { throw 'Package omitted its configured Lambda handler.' }
 } finally { $archive.Dispose() }
+$previousPythonPath = $env:PYTHONPATH
+$env:PYTHONPATH = $work
+try {
+    & python -c 'from pursuit_api_lambda import handler; assert callable(handler)'
+    if ($LASTEXITCODE -ne 0) { throw 'Extracted authenticated API Lambda handler could not be imported.' }
+} finally {
+    if ($null -eq $previousPythonPath) { Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue }
+    else { $env:PYTHONPATH = $previousPythonPath }
+}
 Write-Output "Package ready: $destination"
 Write-Output ("Included package modules: " + ($required -join ', '))
 Write-Output 'AWS SDK for Python is provided by the managed Lambda Python 3.12 runtime.'

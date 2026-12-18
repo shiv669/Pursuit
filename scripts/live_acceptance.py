@@ -306,6 +306,50 @@ class LiveRun:
         page.wait_for_function("document.querySelector('#status').textContent.includes('revision')", timeout=20000)
         return page
 
+    def verify_search_bound(self):
+        event_id = self.event_id + "-search-bound"
+        event = {"name":"Search budget verification", "activities":[
+            {"name":"probe", "duration":10, "start":600, "window":[600,660],
+             "state":"PROPOSED", "deps":[], "resources":[], "alternatives":[],
+             "consent_to_move":True, "change_prohibited":False}], "resource_windows":[]}
+        self.app("post", "/events", "search_bound.event_create",
+            {"event_id":event_id, "event":event, "participants":{"probe":"reviewer"}}, expected=201)
+        for label, payload in (("default", {"proposal_id":"budget-default-" + self.run_id}),
+                               ("explicit", {"proposal_id":"budget-explicit-" + self.run_id,
+                                             "search_bound":20000})):
+            payload["approval_ttl_seconds"] = 900
+            _, result = self.app("post", f"/events/{event_id}/proposals",
+                f"search_bound.{label}_accepted", payload, expected=200)
+            self.check(f"search budget {label} path reaches recovery solver",
+                result.get("status") == "PROPOSED" and result.get("search_status") in ("OPTIMAL", "FEASIBLE"),
+                {"status":result.get("status"), "search_status":result.get("search_status"),
+                 "explored":result.get("explored")})
+        _, baseline = self.app("get", f"/events/{event_id}", "search_bound.baseline", command=False, expected=200)
+        expected_reason = "search_bound must be an integer from 1 to 40000"
+        invalid = (("over_limit", 40001), ("zero", 0), ("negative", -1),
+                   ("boolean", True), ("string", "20000"), ("fraction", 20000.5), ("null", None))
+        for label, value in invalid:
+            _, response = self.app("post", f"/events/{event_id}/proposals",
+                f"search_bound.reject.{label}", {"proposal_id":f"invalid-{label}-{self.run_id}",
+                    "search_bound":value, "approval_ttl_seconds":900}, expected=400)
+            self.check(f"search budget {label} refused for the expected reason",
+                response.get("error") == expected_reason, response.get("error"))
+            _, current = self.app("get", f"/events/{event_id}",
+                f"search_bound.state_unchanged.{label}", command=False, expected=200)
+            before_ids = [p["proposal_id"] for p in baseline.get("proposals", ())]
+            after_ids = [p["proposal_id"] for p in current.get("proposals", ())]
+            unchanged = (current.get("revision") == baseline.get("revision")
+                         and current.get("accepted_plan") == baseline.get("accepted_plan")
+                         and after_ids == before_ids)
+            self.check(f"invalid {label} budget did not mutate event aggregate", unchanged,
+                {"before_revision":baseline.get("revision"), "after_revision":current.get("revision"),
+                 "before_proposals":before_ids, "after_proposals":after_ids})
+        self.report["search_budget_verification"] = {
+            "event_id": event_id, "default": "accepted by solver", "explicit_integer": 20000,
+            "invalid_values_refused": [label for label, _ in invalid],
+            "expected_refusal": expected_reason,
+            "event_revision_after_rejections": baseline.get("revision")}
+
     def run(self, credentials, interactive_auth=False):
         from playwright.sync_api import sync_playwright
 
@@ -322,6 +366,7 @@ class LiveRun:
             "event_id": self.event_id, "event": {k:v for k,v in event.items() if k != "participants"},
             "participants": event["participants"]}, expected=201)
         self.check("created status", created.get("status") == "CREATED", created.get("status"))
+        self.verify_search_bound()
 
         # An unauthenticated request uses a separate request context, with no token.
         anon_response = self.sessions["coordinator"]["context"].request.get(self.config["apiBaseUrl"] + f"/events/{self.event_id}", timeout=30000)

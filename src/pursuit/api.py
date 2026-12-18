@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from . import core as core
 from . import recovery as recovery
-from .commands import CommandError, EventNotFound
+from .commands import CommandError, EventNotFound, MAX_SEARCH_BOUND
 from .repository import decode
 
 
@@ -79,6 +79,13 @@ def _body(request):
     if not isinstance(data, dict):
         raise ValueError("request body must be a JSON object")
     return data
+
+
+def _search_bound(body):
+    value = body.get("search_bound", 20000)
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= MAX_SEARCH_BOUND:
+        raise ValueError(f"search_bound must be an integer from 1 to {MAX_SEARCH_BOUND}")
+    return value
 
 
 def _event(data):
@@ -208,7 +215,7 @@ def handle(request, processor):
             if member["role"] != "COORDINATOR":
                 raise PermissionError("coordinator membership required")
             command = {"type": "generate_proposal", "proposal_id": body["proposal_id"],
-                       "search_bound": int(body.get("search_bound", 20000)),
+                       "search_bound": _search_bound(body),
                        "approval_ttl_seconds": int(body.get("approval_ttl_seconds", 3600))}
         elif route in ("POST /events/{eventId}/proposals/{proposalId}/decision",
                        "POST /events/{eventId}/proposals/{proposalId}/activate"):

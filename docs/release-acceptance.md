@@ -1,6 +1,6 @@
 # Release acceptance matrix
 
-Evidence labels refer to separate checks: **Live acceptance** is the inspected synthetic-event Cognito/API report `pursuit-live-55c5d78924fd`; **prior live transaction checks** are the earlier AWS concurrency/idempotency verification; **local oracle** means local production-engine and independent reference tests. A pass applies to the exercised cases only.
+Evidence labels refer to separate checks: **Live acceptance** is the inspected synthetic-event Cognito/API report summarized in `docs/evidence/live-acceptance-summary.json`; **prior live transaction checks** are the earlier AWS concurrency/idempotency verification; **local oracle** means local production-engine and independent reference tests. A pass applies to the exercised cases only.
 
 | Requirement | Implementation location | Evidence | Status | Limitation |
 |---|---|---|---|---|

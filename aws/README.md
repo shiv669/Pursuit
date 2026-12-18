@@ -8,6 +8,8 @@ Region `ap-southeast-2` already contains `pursuit-dev-state`, `pursuit-dev-comma
 
 The table stores a bounded event aggregate and command receipts. State transitions use revision conditions. Step Functions waits for a proposal's persisted expiry, then invokes the private command Lambda with event, proposal and generation identifiers. Lambda rechecks expiry and proposal state. A delayed workflow cannot revive a superseded proposal. DynamoDB and Step Functions do not share a transaction; proposal persistence can succeed while workflow start fails, so visible failure status and retry/reconciliation are required.
 
+The current source caps proposal search budgets at 40,000 states; the default is 20,000. Invalid, negative, non-integer, or larger values are refused before solver execution. This cap has not been deployed in this phase. Updating it requires packaging and deploying both the internal command Lambda and authenticated API Lambda because they share the command module.
+
 ## Build packages without AWS changes
 
 ```powershell
@@ -21,7 +23,7 @@ Both scripts create ZIPs under `$env:TEMP`, check every package module and impor
 
 `authenticated-api.yaml` creates the Cognito public app client, coordinator and participant groups, JWT-authorized API Gateway HTTP API, separate `pursuit-dev-api` Lambda, and a narrowly scoped role. API and internal command Lambdas use the same DynamoDB aggregate, revisions, approval rules, and expiry state machine. API proposal generation starts that existing workflow using a deterministic execution name; the Lambda role has `states:StartExecution` only on the exact discovered workflow ARN. HTTP routes require JWT authorizer scopes. CORS is set to the one Amplify branch origin.
 
-`deploy_product.ps1` is a guarded sequence. It discovers or creates a Pursuit-tagged Amplify app/branch, discovers its returned branch domain, checks/locks a private same-region artifact bucket, verifies the existing Standard expiry workflow, packages and uploads the API Lambda, creates or prepares a tagged-stack change set, generates browser configuration from actual outputs, and uploads the static frontend through Amplify's manual deployment flow. The presigned ZIP upload URL remains in memory. It requires `-ConfirmResources`; an existing authenticated stack also requires `-ConfirmStackUpdate`. The script has not been executed and no new resources were provisioned in this phase.
+`deploy_product.ps1` is a guarded sequence. The existing Amplify, authenticated API, Cognito, Lambda, DynamoDB, and Step Functions resources were provisioned in earlier work. This script discovers Pursuit-owned resources, checks the private artifact bucket, verifies the existing Standard expiry workflow, packages and uploads the API Lambda, prepares a tagged-stack change set, generates browser configuration from actual outputs, and uploads static frontend files through Amplify's manual deployment flow. The presigned ZIP upload URL remains in memory. It requires `-ConfirmResources`; an existing authenticated stack also requires `-ConfirmStackUpdate`. Do not rerun it as a routine frontend deployment.
 
 Example after explicit approval and selecting a bucket name that the account owns:
 
@@ -32,7 +34,7 @@ Example after explicit approval and selecting a bucket name that the account own
   -Region ap-southeast-2 -ConfirmResources
 ```
 
-After deployment, obtain the UserPool ID and add two distinct Cognito users through AWS CLI. Put one in `pursuit-coordinators` and the other in `pursuit-participants`. The coordinator creates the event, then assigns the participant's verified `sub` to an event participant label. Browser input cannot select an identity or role.
+For a new authorized deployment only, create separate Cognito users with AWS CLI and place them in `pursuit-coordinators` or `pursuit-participants`. In the existing deployment, the coordinator assigns a verified Cognito `sub` to an event participant label; browser input cannot select an identity or role. Do not create users or update the stack as part of local verification.
 
 ## Cost and limits
 

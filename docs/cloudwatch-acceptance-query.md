@@ -6,9 +6,8 @@ ID, synthetic event key, proposal key when present, revision, status, refusal
 category, approval summary counts, and duration. It excludes JWTs, Cognito
 subjects, email addresses, command bodies, and natural-language notes.
 
-The sanitized live result at
-`%TEMP%\pursuit-cloudwatch-pursuit-live-55c5d78924fd.json` completed with 35
-records: 33 `pursuit.api` records and 2 `pursuit.workflow` records. API outcomes
+The private event-scoped query output completed with 35 records: 33
+`pursuit.api` records and 2 `pursuit.workflow` records. API outcomes
 included `CREATED` (1), `MEMBER_ASSIGNED` (2), `RECORDED` (2), `PROPOSED` (2),
 `APPROVED` (3), `REJECTED` (3), and `ACTIVATED` (1). The API records had 33
 distinct request IDs. HTTP status counts were 200 (28), 201 (1), 403 (1), and

@@ -1,8 +1,18 @@
 # Pursuit
 
-Winter events run on promises between people: a shuttle arrives late, a vendor's availability changes, and the coordinator has to recover the plan without silently rewriting everyone else's commitments. Pursuit keeps the accepted plan distinct from observed reality and proposed changes. It follows dependencies, asks only affected participants to reconsider, and refuses activation until the current proposal is feasible and authorized.
+**A commitment recovery engine for disrupted winter events.** When transport or vendor availability changes, Pursuit finds a constraint-safe replacement and checks whether each person's earlier approval still applies.
 
-An unchanged appointment does not prove continuing consent. If the assumption supporting an approval changes, Pursuit invalidates that approval even when the participant's proposed time stayed the same.
+**Shivam Gawali · Solo participant · Bharat Builds Winter Hacks**
+
+At a winter wedding, a late shuttle can move dependent activities while catering is already underway and teardown cannot move. Pursuit treats the accepted plan, observed reality, proposed replacement and human approvals as distinct state. An approval is bound to the changed commitment and the assumptions that support it. The appointment can stay the same while the reason someone agreed to it no longer holds.
+
+**Explore the product:** [Live AWS application](https://main.d3gakev12sg9xo.amplifyapp.com/coordinator.html) · [Recorded recovery demonstration](https://main.d3gakev12sg9xo.amplifyapp.com/recorded-demo.html) · [Participant view](https://main.d3gakev12sg9xo.amplifyapp.com/participant.html) · [Source repository](https://github.com/shiv669/Pursuit).
+
+**Verified evidence:** the current local suite passes **32 Python tests**, and a seeded differential suite matched an independent exhaustive oracle on **28/28 small cases**. A live authenticated AWS run passed **58/58 assertions across 24 stages with three Cognito identities**. In one computed synthetic 20-participant comparison, dependency-scoped approval requested 1 additional approval (whole-plan requested 20; content-only requested 0 but retained 1 stale approval). The 95% figure applies only to additional requests in that case. Zero-impact cases show no advantage; when all participants are affected, all must reconsider.
+
+**The central question:** when someone says yes, what exactly did they agree to? The winter wedding is the tested application, not a claim that Pursuit is a finished universal coordination platform.
+
+Evidence and recording materials: [sanitized live result](docs/evidence/live-acceptance-summary.json) · [evidence index](docs/submission-evidence.md) · [2:55 storyboard](docs/phase23-video-storyboard.md) · [AWS Builder Center article draft](docs/aws-builder-center-draft.md). No video has been published.
 
 ## See the recovery
 
@@ -44,11 +54,20 @@ CloudWatch Logs Insights returned **35 records** for the event-scoped query. The
 
 ## Local quickstart
 
-Windows PowerShell, Python 3.11 or newer. From a fresh checkout:
+Python 3.11 or newer. Windows PowerShell, from a fresh checkout:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install -e .
+python pursuit_web.py --mode local --port 18765
+```
+
+On macOS or Linux, the equivalent is:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
 python -m pip install -e .
 python pursuit_web.py --mode local --port 18765
 ```
@@ -59,7 +78,7 @@ Open `http://127.0.0.1:18765/` for the local control room or `http://127.0.0.1:1
 
 ### Live authenticated AWS acceptance
 
-The sanitized report was inspected at `%TEMP%\pursuit-live-55c5d78924fd-PASSED.json`: **PASSED**, 24 stages, 58/58 assertions, three distinct Cognito sessions, region `ap-southeast-2`. It recorded 401 for unauthenticated access, 403 for an unassigned participant, 409 for superseded and insufficiently approved activation, successful activation at plan version 2 / event revision 13, zero changed unaffected commitments, zero independently checked hard violations, and refusal of an impossible protected recovery without changing the accepted plan. The fixture was synthetic; authentication and AWS API execution were live.
+The sanitized result in [`docs/evidence/live-acceptance-summary.json`](docs/evidence/live-acceptance-summary.json) records **PASSED**, 24 stages, 58/58 assertions, three distinct Cognito sessions, region `ap-southeast-2`. It records HTTP 401 for unauthenticated access, 403 for an unassigned participant, 409 for superseded and insufficiently approved activation, successful activation at plan version 2 / event revision 13, zero changed unaffected commitments, zero independently checked hard violations, and refusal of an impossible protected recovery without changing the accepted plan. The fixture was synthetic; authentication and AWS API execution were live. The summary is derived from a private report; its raw file and event key are not published.
 
 Approval state after the second disruption: shuttle approval retained; photographer approval invalidated because `window:photos` changed and then renewed before activation.
 
@@ -113,10 +132,10 @@ The full infrastructure script is `aws/deploy_product.ps1`; inspect its change s
 .\aws\package_authenticated_api.ps1
 ```
 
-Run the event-scoped CloudWatch collector after confirming the API log group and telemetry code are present in the deployed Lambda:
+Run the event-scoped CloudWatch collector after confirming the API log group and telemetry code are present in the deployed Lambda. Substitute a synthetic event key you control:
 
 ```powershell
-.\scripts\query_acceptance_logs.ps1 -EventId 'pursuit-live-55c5d78924fd'
+.\scripts\query_acceptance_logs.ps1 -EventId '<your-synthetic-event-id>'
 ```
 
 It validates the synthetic event ID, sends `start-query` input as a temporary UTF-8 JSON file to avoid Windows PowerShell native argument quoting, polls within a configured bound, and writes results to `%TEMP%`. It does not query other events. The completed query described above returned 35 records and did not establish final workflow expiry.
