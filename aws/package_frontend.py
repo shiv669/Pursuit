@@ -48,6 +48,8 @@ class AssetReferences(html.parser.HTMLParser):
 
 def build_archive(web_root: Path, output: Path) -> tuple[str, ...]:
     root = web_root.resolve(strict=True)
+    if (root / "_next").is_dir():
+        return _build_next_export(root, output)
     files: dict[str, Path] = {}
     for name in PUBLIC_FILES:
         path = root.joinpath(*PurePosixPath(name).parts)
@@ -95,6 +97,50 @@ def build_archive(web_root: Path, output: Path) -> tuple[str, ...]:
         for name in actual:
             if not archive.read(name):
                 raise ValueError(f"Empty public asset: {name}")
+    return actual
+
+
+def _build_next_export(root: Path, output: Path) -> tuple[str, ...]:
+    required = ("index.html", "coordinator.html", "participant.html", "recorded-demo.html", "auth-config.js", "judge-evidence.json")
+    for name in required:
+        if not root.joinpath(*PurePosixPath(name).parts).is_file():
+            raise ValueError(f"Next static export is missing required route or data: {name}")
+    for path in root.rglob("*"):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(root).as_posix()
+        if path.is_symlink() or relative.startswith("../") or "\\" in relative:
+            raise ValueError(f"Unsafe file in Next export: {relative}")
+        if path.name.startswith(".env") or path.suffix.lower() in {".pem", ".key", ".p12", ".log", ".map"}:
+            raise ValueError(f"Private or unnecessary artifact in Next export: {relative}")
+        if path.name in {"auth-config.example.js", "credentials.json"}:
+            raise ValueError(f"Private or example configuration may not be published: {relative}")
+    config = (root / "auth-config.js").read_text(encoding="utf-8-sig")
+    if re.search(r"(?:client[_-]?secret|access[_-]?token|refresh[_-]?token|private[_-]?key|password)\s*:", config, re.I):
+        raise ValueError("Authentication config contains a secret or token field")
+    evidence = json.loads((root / "judge-evidence.json").read_text(encoding="utf-8-sig"))
+    if evidence.get("recording_type") != "REAL_ENGINE_SYNTHETIC_EXECUTION" or evidence.get("execution_mode") != "LOCAL_SYNTHETIC" or not evidence.get("steps"):
+        raise ValueError("Recorded demo evidence is missing its synthetic provenance")
+    names = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+    for page in ("index.html", "coordinator.html", "participant.html", "recorded-demo.html"):
+        parser = AssetReferences()
+        parser.feed((root / page).read_text(encoding="utf-8-sig"))
+        for ref in parser.references:
+            clean = ref.split("?", 1)[0].split("#", 1)[0]
+            normalized = PurePosixPath("index.html" if clean in ("", "/") else clean.lstrip("/"))
+            if ".." in normalized.parts or normalized.as_posix() not in names:
+                raise ValueError(f"{page} references missing or unsafe export asset: {ref}")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    entries = tuple(sorted(names))
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name in entries:
+            if not root.joinpath(*PurePosixPath(name).parts).read_bytes():
+                raise ValueError(f"Empty Next export asset: {name}")
+            archive.write(root.joinpath(*PurePosixPath(name).parts), arcname=name)
+    with zipfile.ZipFile(output) as archive:
+        actual = tuple(archive.namelist())
+        if actual != entries or any("\\" in name or name.startswith("/") for name in actual):
+            raise ValueError("Next export archive paths are invalid")
     return actual
 
 

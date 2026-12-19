@@ -3,6 +3,8 @@ param(
     [Parameter(Mandatory=$true)][string]$BranchName,
     [string]$Region = 'ap-southeast-2',
     [string]$WebRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'web'),
+    [string]$FrontendRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'frontend'),
+    [switch]$UseLegacyStatic,
     [string]$ArchivePath = (Join-Path $env:TEMP 'pursuit-static-web.zip'),
     [int]$MaxPolls = 40
 )
@@ -14,7 +16,15 @@ $aws = (Get-Command aws -ErrorAction Stop).Source
 $python = (Get-Command python -ErrorAction Stop).Source
 $root = Split-Path -Parent $PSScriptRoot
 $builder = Join-Path $PSScriptRoot 'package_frontend.py'
-& $python $builder --web-root $WebRoot --output $ArchivePath
+$siteRoot = $WebRoot
+if (-not $UseLegacyStatic) {
+    $npm = (Get-Command npm -ErrorAction Stop).Source
+    if (-not (Test-Path -LiteralPath (Join-Path $FrontendRoot 'package.json') -PathType Leaf)) { throw 'Next.js frontend package.json is missing.' }
+    & $npm run build --prefix $FrontendRoot
+    if ($LASTEXITCODE -ne 0) { throw "Next.js static export failed (exit $LASTEXITCODE)." }
+    $siteRoot = Join-Path $FrontendRoot 'out'
+}
+& $python $builder --web-root $siteRoot --output $ArchivePath
 if ($LASTEXITCODE -ne 0) { throw "Static archive validation failed (exit $LASTEXITCODE)." }
 
 function Invoke-AwsJson {
@@ -48,19 +58,10 @@ for ($poll = 0; $poll -lt $MaxPolls; $poll++) {
 }
 if ($status -ne 'SUCCEED') { throw "Amplify deployment did not finish within $($MaxPolls * 10) seconds." }
 $origin = "https://$BranchName.$($app.app.defaultDomain)"
-$checks = @{
-    '/'='text/html'; '/index.html'='text/html';
-    '/coordinator.html'='text/html'; '/participant.html'='text/html';
-    '/recorded-demo.html'='text/html';
-    '/css/style.css'='text/css'; '/css/public.css'='text/css'; '/css/recorded.css'='text/css'; '/css/chat.css'='text/css'; '/css/landing.css'='text/css';
-    '/js/presentation.js'='javascript'; '/js/http.js'='javascript'; '/js/judge-state.js'='javascript';
-    '/js/home.js'='javascript'; '/js/recorded-demo.js'='javascript'; '/judge-evidence.json'='application/json';
-    '/js/coordinator.js'='javascript'; '/js/event_setup.js'='javascript'; '/js/participant.js'='javascript';
-    '/auth-config.js'='javascript'
-}
 $archive = [System.IO.Compression.ZipFile]::OpenRead($ArchivePath)
 try {
-    foreach ($path in $checks.Keys) {
+    $paths = @('/') + @($archive.Entries | ForEach-Object { '/' + $_.FullName })
+    foreach ($path in $paths) {
         $entryName = if ($path -eq '/') { 'index.html' } else { $path.TrimStart('/') }
         $entry = $archive.GetEntry($entryName)
         if (-not $entry) { throw "Validated deployment archive lost $path." }
@@ -73,17 +74,20 @@ try {
         catch { throw "Post-deployment HTTP check failed for ${path}: $($_.Exception.Message)" }
         try {
             $contentType = $response.ContentType.ToLowerInvariant()
-            if ($checks[$path] -eq 'javascript') {
+            $extension = [IO.Path]::GetExtension($entryName).ToLowerInvariant()
+            if ($extension -eq '.js') {
                 if ($contentType -notmatch 'javascript') { throw "Unexpected content type for ${path}: $contentType" }
-            } elseif ($checks[$path] -eq 'application/json') {
+            } elseif ($extension -eq '.json') {
                 if ($contentType -notmatch 'application/json') { throw "Unexpected content type for ${path}: $contentType" }
-            } elseif ($contentType -notmatch [regex]::Escape($checks[$path])) { throw "Unexpected content type for ${path}: $contentType" }
+            } elseif ($extension -eq '.html' -and $contentType -notmatch 'text/html') { throw "Unexpected content type for ${path}: $contentType" }
+            elseif ($extension -eq '.css' -and $contentType -notmatch 'text/css') { throw "Unexpected content type for ${path}: $contentType" }
+            elseif ($extension -eq '.svg' -and $contentType -notmatch 'image/svg\+xml') { throw "Unexpected content type for ${path}: $contentType" }
             $stream = $response.GetResponseStream(); $memory = New-Object System.IO.MemoryStream
             try { $stream.CopyTo($memory); $actual = $memory.ToArray() }
             finally { $stream.Dispose(); $memory.Dispose() }
             if ($actual.Length -eq 0) { throw "Empty response for $path." }
             $actualText = [Text.Encoding]::UTF8.GetString($actual)
-            if ($path -match '\.(css|js)$' -and $actualText -match '(?is)^\s*<!doctype html|^\s*<html') { throw "HTML fallback returned for asset $path." }
+            if ($extension -match '^\.(css|js)$' -and $actualText -match '(?is)^\s*<!doctype html|^\s*<html') { throw "HTML fallback returned for asset $path." }
             $expectedHash = [Convert]::ToBase64String([Security.Cryptography.SHA256]::Create().ComputeHash($expected))
             $actualHash = [Convert]::ToBase64String([Security.Cryptography.SHA256]::Create().ComputeHash($actual))
             if ($expectedHash -ne $actualHash) { throw "Served bytes differ from packaged asset: $path." }
