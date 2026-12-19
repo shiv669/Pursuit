@@ -19,6 +19,7 @@ class EventNotFound(CommandError):
 
 
 MAX_SEARCH_BOUND = 40000
+MAX_WHATSAPP_DRAFTS_PER_EVENT = 40
 
 
 class CommandProcessor:
@@ -67,6 +68,7 @@ class CommandProcessor:
             "alternative_recovery_candidates": tuple(p for p in visible_proposals
                 if p.state == recovery.ProposalState.PROPOSED),
             "history": tuple(aggregate.get("history", ())),
+            "whatsapp_drafts": tuple(aggregate.get("whatsapp_drafts", {}).values()),
         }
 
     def execute(self, event_id: str, command_id: str, command: dict):
@@ -87,6 +89,14 @@ class CommandProcessor:
                 raise CommandError("approval_ttl_seconds must be between 60 and 2592000")
             command = {**command, "expires_at_epoch": int(time.time()) + ttl}
 
+        registration = None
+        if command.get("type") == "assign_member" and command.get("whatsapp_number"):
+            try:
+                registration = self.repository.prepare_whatsapp_registration(
+                    command["whatsapp_number"], event_id, command["subject"], command["participant"])
+            except ValueError as exc:
+                raise CommandError(str(exc)) from exc
+
         for _ in range(self.conflict_retries):
             row = self.repository.read(event_id)
             expected_revision = None if row is None else row[0]
@@ -96,6 +106,9 @@ class CommandProcessor:
                     raise CommandError("command_id was already used with different content")
                 return prior["outcome"]
             try:
+                if (command.get("expected_revision") is not None
+                        and command.get("expected_revision") != expected_revision):
+                    raise CommandError("event changed after this report was interpreted; review the current event and try again")
                 state, outcome = self._apply(event_id, command, None if row is None else decode(row[1]))
                 changed = state is not None
                 if changed:
@@ -108,8 +121,10 @@ class CommandProcessor:
             outcome = {**outcome, "event_id": event_id,
                        "revision": (expected_revision or 0) + (1 if changed else 0)}
             try:
-                committed = self.repository.commit(event_id, expected_revision, state if changed else None,
-                                                   command_id, request_hash, outcome)
+                args = (event_id, expected_revision, state if changed else None,
+                        command_id, request_hash, outcome)
+                committed = (self.repository.commit(*args, whatsapp_registration=registration)
+                             if registration else self.repository.commit(*args))
             except ValueError as exc:
                 outcome = {"status": "REJECTED", "reason": f"state transition not persisted: {exc}",
                            "event_id": event_id, "revision": expected_revision or 0}
@@ -143,7 +158,8 @@ class CommandProcessor:
             store = recovery.RecoveryStore(plan, set(participants.values()), event=event,
                                            approval_scope=scope)
             aggregate = {"store": store_snapshot(store), "history": [],
-                         "memberships": dict(command.get("memberships", {}))}
+                         "memberships": dict(command.get("memberships", {})),
+                         "whatsapp_drafts": {}}
             return aggregate, {"status": "CREATED", "plan_version": plan.version}
 
         if aggregate is None:
@@ -154,8 +170,9 @@ class CommandProcessor:
             membership = aggregate.get("memberships", {}).get(actor_subject)
             if membership is None:
                 raise CommandError("authenticated identity is not an event member")
-            coordinator_only = {"assign_member", "record_disruption", "generate_proposal", "activate"}
-            participant_only = {"approve", "reject_proposal"}
+            coordinator_only = {"assign_member", "record_disruption", "generate_proposal", "activate",
+                                "confirm_whatsapp_draft", "reject_whatsapp_draft"}
+            participant_only = {"approve", "reject_proposal", "submit_participant_report"}
             if kind in coordinator_only and membership.get("role") != "COORDINATOR":
                 raise CommandError("coordinator membership changed before command commit")
             if kind in participant_only and (membership.get("role") != "PARTICIPANT"
@@ -170,8 +187,100 @@ class CommandProcessor:
             if role == "PARTICIPANT" and participant not in store.authorized:
                 raise CommandError("participant is not assigned to this event")
             memberships = aggregate.setdefault("memberships", {})
-            memberships[subject] = {"role": role, "participant": participant}
+            previous = memberships.get(subject, {})
+            membership = {"role": role, "participant": participant}
+            if (role == "PARTICIPANT" and previous.get("role") == role
+                    and previous.get("participant") == participant and "whatsapp_number" not in command):
+                if previous.get("whatsapp_number"):
+                    membership["whatsapp_number"] = previous["whatsapp_number"]
+            memberships[subject] = membership
+            if command.get("whatsapp_number"):
+                if role != "PARTICIPANT":
+                    raise CommandError("WhatsApp registration is only available for participants")
+                memberships[subject]["whatsapp_number"] = command["whatsapp_number"]
             return aggregate, {"status": "MEMBER_ASSIGNED", "subject": subject, "role": role}
+        if kind == "receive_whatsapp_draft":
+            if command.get("twilio_signature_valid") is not True:
+                raise CommandError("verified Twilio signature required")
+            subject = command["subject"]
+            member = aggregate.get("memberships", {}).get(subject)
+            if (not member or member.get("role") != "PARTICIPANT"
+                    or member.get("participant") != command.get("participant")
+                    or member.get("whatsapp_number") != command.get("whatsapp_number")):
+                raise CommandError("WhatsApp sender registration does not match event membership")
+            drafts = aggregate.setdefault("whatsapp_drafts", {})
+            if len(drafts) >= MAX_WHATSAPP_DRAFTS_PER_EVENT:
+                resolved = sorted((item for item in drafts.values() if item.get("status") != "PENDING"),
+                                  key=lambda item: item.get("created_at", 0))
+                for old in resolved[:len(drafts) - MAX_WHATSAPP_DRAFTS_PER_EVENT + 1]:
+                    drafts.pop(old["draft_id"], None)
+                if len(drafts) >= MAX_WHATSAPP_DRAFTS_PER_EVENT:
+                    raise CommandError("WhatsApp draft queue is full; resolve pending reports first")
+            draft_id = command["message_sid"]
+            if draft_id in drafts:
+                raise CommandError("WhatsApp message already has a draft")
+            drafts[draft_id] = {"draft_id": draft_id, "message": command["message"],
+                "subject": subject, "participant": member["participant"], "status": "PENDING",
+                "disruption": command["disruption"], "created_at": int(time.time())}
+            aggregate["store"] = store_snapshot(store)
+            return aggregate, {"status": "WHATSAPP_DRAFT_CREATED", "draft_id": draft_id}
+        if kind == "submit_participant_report":
+            subject = actor_subject
+            member = aggregate.get("memberships", {}).get(subject)
+            if (not member or member.get("role") != "PARTICIPANT"
+                    or member.get("participant") != command.get("participant")):
+                raise CommandError("participant report identity does not match event membership")
+            target, target_kind = command.get("target"), command.get("target_kind")
+            plan_items = store.active.by_id()
+            event_model = store._event
+            if target_kind == "activity_window":
+                assigned = plan_items.get(target)
+                permitted = bool(assigned and assigned.participant == member["participant"])
+            elif target_kind == "resource_window" and event_model is not None:
+                configured = {name for name, _, _ in event_model.resource_windows}
+                affected = {activity.name for activity in event_model.activities
+                            if target in activity.resources + activity.alternatives}
+                permitted = target in configured and any(
+                    plan_items.get(name) and plan_items[name].participant == member["participant"]
+                    for name in affected)
+            else:
+                permitted = False
+            if not permitted:
+                raise CommandError("reported activity or resource is not assigned to this participant")
+            message = command.get("message")
+            if not isinstance(message, str) or not message.strip() or len(message) > 1200:
+                raise CommandError("report must contain 1 to 1200 characters")
+            drafts = aggregate.setdefault("whatsapp_drafts", {})
+            draft_id = command["draft_id"]
+            if draft_id in drafts:
+                raise CommandError("participant report draft already exists")
+            if len(drafts) >= MAX_WHATSAPP_DRAFTS_PER_EVENT:
+                raise CommandError("report queue is full; resolve pending reports first")
+            drafts[draft_id] = {"draft_id": draft_id, "message": message,
+                "subject": subject, "participant": member["participant"],
+                "source": "WEB", "status": "PENDING",
+                "disruption": command["disruption"], "created_at": int(time.time())}
+            aggregate["store"] = store_snapshot(store)
+            return aggregate, {"status": "PARTICIPANT_REPORT_CREATED", "draft_id": draft_id}
+        if kind == "confirm_whatsapp_draft":
+            draft_id = command["draft_id"]
+            draft = aggregate.get("whatsapp_drafts", {}).get(draft_id)
+            if not draft or draft.get("status") != "PENDING":
+                raise CommandError("WhatsApp disruption draft is no longer pending")
+            disruption = draft["disruption"]
+            if not isinstance(disruption, recovery.ObservedDisruption):
+                disruption = decode(disruption)
+            store.observe(disruption)
+            draft["status"] = "CONFIRMED"
+            aggregate["store"] = store_snapshot(store)
+            return aggregate, {"status": "RECORDED", "draft_id": draft_id,
+                               "blocked": sorted(store.blocked)}
+        if kind == "reject_whatsapp_draft":
+            draft = aggregate.get("whatsapp_drafts", {}).get(command["draft_id"])
+            if not draft or draft.get("status") != "PENDING":
+                raise CommandError("WhatsApp disruption draft is no longer pending")
+            draft["status"] = "REJECTED"
+            return aggregate, {"status": "DRAFT_REJECTED", "draft_id": command["draft_id"]}
         if kind == "record_disruption":
             disruption = command["disruption"]
             if not isinstance(disruption, recovery.ObservedDisruption):

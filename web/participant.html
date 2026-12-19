@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,8 +13,14 @@
   <header class="topbar"><a class="brand" href="/" aria-label="Pursuit"><span class="mark">P</span><span>PURSUIT<small>COMMITMENT RECOVERY</small></span></a><div class="headline"><span class="eyebrow">EVENT PARTICIPANT</span><h1>Your commitment. Your decision.</h1></div><div class="mode"><span class="live-dot"></span><span>COGNITO LOGIN</span><small>Authenticated API only</small></div></header>
   <main class="participant-main">
     <section class="participant-panel"><h2>Review changes assigned to you</h2><p>Sign in with the event account. Your login identifies your approval; a name entered here cannot authorize a change.</p><div class="auth-row"><label>Event key<input id="eventId" maxlength="80" autocomplete="off" placeholder="Event key from your coordinator"></label><button id="loadEvent" class="button secondary" disabled>Load my event</button><button id="login" class="button primary">Sign in</button><button id="logout" class="button secondary" hidden>Sign out</button></div><p id="status" class="status-message" role="status" aria-live="polite">Checking secure application configuration.</p></section>
-    <section class="participant-panel"><div class="eyebrow">ACCEPTED COMMITMENT</div><div id="accepted">Sign in and load the event to see commitments assigned to your account.</div></section>
-    <section class="participant-panel"><div class="eyebrow">PROPOSED CHANGES</div><div id="proposals">No event loaded.</div></section>
+    <section class="participant-chat" aria-label="Your event conversation"><div class="chat-heading"><div><span class="eyebrow">YOUR EVENT THREAD</span><h2>Updates that affect your commitment</h2></div></div><div class="participant-feed"><section class="participant-panel"><div class="eyebrow">ACCEPTED COMMITMENT</div><div id="accepted">Sign in and load the event to see commitments assigned to your account.</div></section><section class="participant-panel"><div class="eyebrow">PROPOSED CHANGES</div><div id="proposals">No event loaded.</div></section></div>
+      <form id="participantMessage" class="message-composer" novalidate>
+        <label for="participantText">Report a change to your commitment</label>
+        <textarea id="participantText" maxlength="1200" placeholder="For example: I arrived 20 minutes late" disabled></textarea>
+        <button id="participantReview" class="button primary" type="submit" disabled>Review report</button>
+        <div id="participantDraft" aria-live="polite"></div>
+      </form>
+    </section>
   </main>
   <script src="/auth-config.js"></script><script src="/js/http.js"></script><script src="/js/presentation.js"></script><script src="/js/participant.js" defer></script>
 </body>

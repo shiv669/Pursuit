@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
   const config = window.PURSUIT_AUTH_CONFIG;
   const view = window.PursuitPresentation;
   const status = document.querySelector("#status");
@@ -10,11 +10,29 @@
   const proposals = document.querySelector("#proposals");
   let accessToken = null;
   let accessExpiresAt = 0;
+  let refreshTimer = null;
+  let refreshRunning = false;
+  let loadedEvent = "";
+  let loadedRevision = null;
+  let pendingTextDraft = null;
+  const textInput = document.querySelector("#participantText");
+  const draftPanel = document.querySelector("#participantDraft");
+  const reviewButton = document.querySelector("#participantReview");
 
   const say = (message) => { status.textContent = message; };
   const humanTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  function stopRefresh() { if (refreshTimer) clearInterval(refreshTimer); refreshTimer = null; }
+  function startRefresh() {
+    stopRefresh();
+    if (!accessToken || !loadedEvent || document.hidden) return;
+    refreshTimer = setInterval(() => { if (!refreshRunning) loadEvent(true); }, 15000);
+  }
   function clearSession(message) {
     accessToken = null; accessExpiresAt = 0;
+    stopRefresh(); loadedEvent = "";
+    textInput.disabled=true; reviewButton.disabled=true;
+    accepted.textContent="Sign in again to view your assigned event commitments.";
+    proposals.textContent="Your event information is hidden until you sign in again.";
     sessionStorage.setItem("pursuit.event", eventInput.value.trim());
     loginButton.hidden = false; logoutButton.hidden = true; loadButton.disabled = true;
     say(`${message} Sign in again to continue. Your event key is retained in this tab.`);
@@ -52,7 +70,7 @@
   async function completeSignIn() {
     const params = new URLSearchParams(location.search);
     const code = params.get("code");
-    if (!code) return;
+    if (!code) { say("Sign in with your participant account, then enter the event key from your coordinator."); return; }
     const suppliedState = params.get("state");
     const expectedState = sessionStorage.getItem("pursuit.pkce.state");
     const verifier = sessionStorage.getItem("pursuit.pkce.verifier");
@@ -96,121 +114,164 @@
   }
 
   function render(state) {
+    if (pendingTextDraft && pendingTextDraft.revision !== state.revision) {
+      pendingTextDraft=null;
+      showParticipantDraft("The event changed after this report was reviewed. Review it again before sending.");
+    }
+    loadedRevision=state.revision;
+    textInput.disabled=false; reviewButton.disabled=false;
     accepted.replaceChildren();
-    const commitments = state.accepted_plan?.commitments || [];
-    if (!commitments.length) accepted.textContent = "No current commitment is assigned to this account.";
+    const heading=document.createElement("h3"); heading.textContent=`Accepted plan · version ${state.accepted_plan?.version ?? "unknown"}`; accepted.append(heading);
+    const commitments=state.accepted_plan?.commitments || [];
+    if (!commitments.length) { const empty=document.createElement("p"); empty.textContent="No current commitment is assigned to this account."; accepted.append(empty); }
     for (const item of commitments) {
-      const row = document.createElement("p");
-      row.textContent = `${item.commitment_id} · starts at ${humanTime(item.start)} · ${item.state}`;
+      const row=document.createElement("p"); row.className="chat-line";
+      const blocked=(state.blocked_commitments||[]).includes(item.commitment_id);
+      row.textContent=`${item.commitment_id} · ${humanTime(item.start)} · ${blocked ? "blocked pending recovery" : item.state}`;
       accepted.append(row);
     }
     for (const disruption of state.incoming_disruptions || []) {
-      const row = document.createElement("p");
-      row.className = "cause";
-      row.textContent = `Observed change: ${disruption.assumption} (${disruption.disruption_id})`;
+      const row=document.createElement("p"); row.className="cause chat-observed";
+      row.textContent=`Observed change: ${view.assumptionLabel(disruption.assumption)} changed. Affected: ${(disruption.affected_commitments||[]).join(", ") || "not specified"}.`;
       accepted.append(row);
     }
     proposals.replaceChildren();
-    const assigned = (state.proposals || []).filter((proposal) =>
-      (proposal.requirements || []).length > 0);
-    if (!assigned.length) proposals.textContent = "No proposal currently requires a decision from you.";
-    for (const proposal of assigned) {
-      const box = document.createElement("article");
-      box.className = "decision";
-      const heading = document.createElement("h3");
-      heading.textContent = `${proposal.proposal_id} · ${proposal.state}`;
-      const expiry = document.createElement("p");
-      expiry.textContent = proposal.expires_at_epoch
-        ? `Decision deadline: ${new Date(proposal.expires_at_epoch * 1000).toLocaleString()}`
-        : "No deadline recorded";
-      box.append(heading, expiry);
-      for (const change of proposal.changes || []) {
-        const description = document.createElement("p");
-        description.className = "cause";
-        description.textContent = `${change.commitment_id}: ${humanTime(change.before_start)} → ${humanTime(change.after_start)}`;
-        box.append(description);
+    const assigned=(state.proposals||[]).filter((proposal)=>(proposal.requirements||[]).length>0);
+    const active=[...assigned].reverse().find((proposal)=>proposal.state==="PROPOSED");
+    const ordered=active ? [active,...assigned.filter((proposal)=>proposal!==active)] : [...assigned].reverse();
+    if (!ordered.length) proposals.textContent="No proposal currently requires a decision from you.";
+    const renderProposal=(proposal,container)=>{
+      const box=document.createElement("article"); box.className=`decision chat-message ${proposal===active ? "current" : "history"}`;
+      const h=document.createElement("h3"); h.textContent=proposal===active ? "A decision is needed" : `Earlier proposal · ${proposal.state}`; box.append(h);
+      if (proposal.expires_at_epoch) { const deadline=document.createElement("p"); deadline.textContent=`Decision deadline: ${new Date(proposal.expires_at_epoch*1000).toLocaleString()}`; box.append(deadline); }
+      for (const change of proposal.changes||[]) { const row=document.createElement("p"); row.className="chat-change"; row.textContent=`${change.commitment_id}: ${humanTime(change.before_start)} → ${humanTime(change.after_start)} · ${change.participant}`; box.append(row); }
+      const requirement=(proposal.requirements||[])[0];
+      if (requirement?.assumptions?.length) {
+        const evidence=document.createElement("details"), summary=document.createElement("summary"); summary.textContent="Why this needs your decision";
+        const reason=document.createElement("p"); reason.className="cause"; reason.textContent="This approval depends on: "+requirement.assumptions.map(([name])=>view.assumptionLabel(name)).join("; ");
+        evidence.append(summary,reason); box.append(evidence);
       }
-      const ownRequirement = (proposal.requirements || [])[0];
-      if (ownRequirement?.assumptions?.length) {
-        const evidence = document.createElement("details");
-        const summary = document.createElement("summary"); summary.textContent = "Why this change needs your review";
-        const friendly = document.createElement("p"); friendly.className = "cause";
-        friendly.textContent = "This decision depends on: " + ownRequirement.assumptions.map(([name]) => view.assumptionLabel(name)).join("; ");
-        const technical = document.createElement("p"); technical.textContent = "Technical versions: " + ownRequirement.assumptions.map(([name, version]) => `${name} v${version}`).join(", ");
-        evidence.append(summary, friendly, technical); box.append(evidence);
-      }
-      const valid = (state.valid_approvals?.[proposal.proposal_id] || []).length > 0;
-      const previouslyApproved = (state.approvals?.[proposal.proposal_id] || []).length > 0;
-      const earlier = [...(state.proposals || [])].reverse().find((item) =>
-        item.proposal_id !== proposal.proposal_id && item.state === "SUPERSEDED"
-        && (state.approvals?.[item.proposal_id] || []).length > 0);
+      const valid=(state.valid_approvals?.[proposal.proposal_id]||[]).includes(requirement?.participant);
+      const previouslyApproved=(state.approvals?.[proposal.proposal_id]||[]).includes(requirement?.participant);
+      const earlier=[...(state.proposals||[])].reverse().find((item)=>item!==proposal && item.state==="SUPERSEDED" && (state.approvals?.[item.proposal_id]||[]).includes(requirement?.participant));
       if (!valid && earlier) {
-        const oldRequirement = (earlier.requirements || []).find((item) => item.participant === ownRequirement?.participant);
-        const oldVersions = new Map(oldRequirement?.assumptions || []);
-        const changed = (ownRequirement?.assumptions || []).filter(([name, version]) => oldVersions.has(name) && oldVersions.get(name) !== version);
-        const cause = document.createElement("p"); cause.className = "cause";
-        cause.textContent = changed.length
-          ? `Earlier approval invalidated: ${changed.map(([name, version]) => `${view.assumptionLabel(name)} changed from version ${oldVersions.get(name)} to ${version}`).join(", ")}.`
-          : `Earlier approval belonged to superseded proposal ${earlier.proposal_id}; this proposal requires a fresh decision because its approved content or dependencies differ.`;
+        const old=(earlier.requirements||[]).find((item)=>item.participant===requirement?.participant);
+        const oldVersions=new Map(old?.assumptions||[]);
+        const changed=(requirement?.assumptions||[]).filter(([name,version])=>oldVersions.has(name)&&oldVersions.get(name)!==version);
+        const cause=document.createElement("p"); cause.className="cause chat-invalid";
+        cause.textContent=changed.length ? `Earlier approval needs reconsideration because ${changed.map(([name])=>`${view.assumptionLabel(name)} changed since that decision`).join(", ")}.` : `The earlier approval belonged to superseded proposal ${earlier.proposal_id}.`;
         box.append(cause);
       }
-      const decisionStatus = document.createElement("p");
-      decisionStatus.className = valid ? "pending-tag" : "cause";
-      if (valid) decisionStatus.textContent = "Your approval is currently valid.";
-      else if (proposal.state === "SUPERSEDED") decisionStatus.textContent = "This proposal was superseded. Its approval cannot activate it.";
-      else if (proposal.state === "EXPIRED") decisionStatus.textContent = "This proposal expired before activation.";
-      else if (previouslyApproved) decisionStatus.textContent = "Your earlier approval is no longer valid for this proposal. Review the changed assumptions above.";
-      else decisionStatus.textContent = "Your decision is still needed.";
-      box.append(decisionStatus);
-      if (proposal.state === "PROPOSED" && !valid) {
-        const actions = document.createElement("div");
-        actions.className = "decision-actions mobile-actions";
-        for (const choice of ["APPROVE", "REJECT"]) {
-          const button = document.createElement("button");
-          button.className = choice === "APPROVE" ? "button primary" : "button secondary";
-          button.textContent = choice === "APPROVE" ? "Approve these changes" : "Reject proposal";
-          button.addEventListener("click", async () => {
-            button.disabled = true;
-            try {
-              const result = await api(`/events/${encodeURIComponent(eventInput.value.trim())}`
-                + `/proposals/${encodeURIComponent(proposal.proposal_id)}/decision`, {
-                method: "POST", headers: {"Idempotency-Key": crypto.randomUUID()},
-                body: JSON.stringify({decision: choice})
-              });
-              const refreshed = await loadEvent();
-              say(refreshed
-                ? `Decision recorded: ${result.status}. The event was refreshed.`
-                : `Decision recorded: ${result.status}, but the event could not be refreshed. Load it again to confirm current status.`);
-            } catch (error) { say(error.message); button.disabled = false; }
-          });
+      const earlierRequirement=earlier?.requirements?.find((item)=>item.participant===requirement?.participant);
+      const sameApprovedContent=earlierRequirement && earlierRequirement.content_hash===requirement?.content_hash;
+      const result=document.createElement("p"); result.className=valid ? "pending-tag chat-valid" : "cause chat-pending";
+      result.textContent=valid ? (earlier && sameApprovedContent ? "Your earlier approval was retained; its commitment and supporting conditions still match." : earlier ? "Your renewed approval is valid for this changed proposal." : "Your approval is valid for this proposal.") : proposal.state==="SUPERSEDED" ? "This proposal is outdated. Its approval cannot activate it." : proposal.state==="EXPIRED" ? "This proposal expired; it cannot be approved." : previouslyApproved ? "Your earlier decision is no longer valid for these changed conditions." : proposal.state==="REJECTED" ? "This proposal was declined." : "Your decision is still needed.";
+      box.append(result);
+      if (proposal.state==="PROPOSED" && !valid) {
+        const actions=document.createElement("div"); actions.className="decision-actions mobile-actions";
+        for (const choice of ["APPROVE","REJECT"]) {
+          const button=document.createElement("button"); button.className=choice==="APPROVE" ? "button primary" : "button secondary"; button.textContent=choice==="APPROVE" ? "Approve this change" : "Decline";
+          button.addEventListener("click",async()=>{button.disabled=true;try {
+            const response=await api(`/events/${encodeURIComponent(eventInput.value.trim())}/proposals/${encodeURIComponent(proposal.proposal_id)}/decision`,{method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({decision:choice})});
+            const refreshed=await loadEvent(); if(refreshed) say(choice==="APPROVE" ? "Your approval was recorded for this proposal." : "Your decision to decline was recorded.");
+            else say(`Decision response: ${response.status}. Reload the event to confirm current state.`);
+          } catch(error) { say(error.message); button.disabled=false; }});
           actions.append(button);
         }
         box.append(actions);
       }
-      proposals.append(box);
+      container.append(box);
+    };
+    if (active) renderProposal(active,proposals);
+    const historical=ordered.filter((proposal)=>proposal!==active);
+    if (historical.length) {
+      const details=document.createElement("details"), summary=document.createElement("summary"); details.className="chat-history"; summary.textContent=`Earlier decisions (${historical.length})`; details.append(summary);
+      for(const proposal of historical) renderProposal(proposal,details);
+      proposals.append(details);
     }
+    const note=document.createElement("p"); note.className="chat-refresh"; note.textContent="Participant notices may be unavailable on trial messaging accounts. Your decision is available here after you sign in."; proposals.append(note);
   }
-
-  async function loadEvent() {
+  async function loadEvent(silent = false) {
     const eventId = eventInput.value.trim();
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(eventId)) { say("Enter the event key from your coordinator."); return; }
+    if (refreshRunning) return false;
+    refreshRunning=true;
     loadButton.disabled = true;
     try {
       const state = await api(`/events/${encodeURIComponent(eventId)}`);
       render(state);
-      say(`Event loaded at revision ${state.revision}. Only your assigned commitments are shown.`);
+      loadedEvent=eventId;
+      if (!silent) { const feed=document.querySelector(".participant-feed"); feed.scrollTop=feed.scrollHeight; say(`Event loaded at revision ${state.revision}. Only your assigned commitments are shown.`); }
+      startRefresh();
       return true;
     } catch (error) { say(error.message); return false; }
-    finally { loadButton.disabled = !accessToken; }
+    finally { refreshRunning=false; loadButton.disabled = !accessToken; }
+  }
+
+  function showParticipantDraft(message) {
+    draftPanel.replaceChildren();
+    const card=document.createElement("article");card.className="message-draft";
+    const text=document.createElement("p");text.textContent=message;card.append(text);draftPanel.append(card);
+  }
+  function renderParticipantDraft(message,result) {
+    draftPanel.replaceChildren();
+    const card=document.createElement("article");card.className="message-draft";
+    const quote=document.createElement("p");quote.textContent=`You wrote: “${message}”`;card.append(quote);
+    const summary=document.createElement("p");
+    const disruption=result.disruption;
+    if(disruption?.actual_start!=null) summary.textContent=`Reported actual start: ${result.target} at ${humanTime(disruption.actual_start)}.`;
+    else if(disruption?.window_updates?.length) summary.textContent=disruption.window_updates.map(([name,start,end])=>`${name} availability: ${humanTime(start)} to ${humanTime(end)}.`).join(" ");
+    else if(disruption?.resource_windows?.length) { const resource=(disruption.assumption||"").replace(/^resource:/,""); const window=disruption.resource_windows.find(([name])=>name===resource); summary.textContent=window?`${resource} availability: ${humanTime(window[1])} to ${humanTime(window[2])}.`:result.reason; }
+    else summary.textContent=result.reason || "More detail is needed.";
+    card.append(summary);
+    const note=document.createElement("p");note.className="message-certainty";
+    note.textContent=result.certainty==="ESTIMATE" ? "Estimate only · nothing was recorded. Report the actual time when known." : result.decision==="DRAFT" ? "Reported change · accepted commitments will not change. Sending asks the coordinator to review it." : result.reason;
+    card.append(note);
+    if(result.decision==="DRAFT") {
+      pendingTextDraft={message,revision:result.based_on_revision};
+      const button=document.createElement("button");button.type="button";button.className="button primary";button.textContent="Send report to coordinator";
+      button.addEventListener("click",sendParticipantReport);card.append(button);
+    }
+    draftPanel.append(card);
+  }
+  async function previewParticipantReport(event) {
+    event.preventDefault();
+    const message=textInput.value.trim();pendingTextDraft=null;
+    if(!message){showParticipantDraft("Describe one change to your assigned commitment.");return;}
+    if(loadedRevision===null){showParticipantDraft("Load your event before reporting a change.");return;}
+    try {
+      const result=await api(`/events/${encodeURIComponent(eventInput.value.trim())}/disruption-drafts/preview`,
+        {method:"POST",body:JSON.stringify({message})});
+      if(result.decision==="DRAFT" && result.based_on_revision!==loadedRevision) {
+        showParticipantDraft("The event changed while you were writing. Reload it, then review this message again.");return;
+      }
+      renderParticipantDraft(message,result);
+    } catch(error){showParticipantDraft(`Could not review this report: ${error.message}`);}
+  }
+  async function sendParticipantReport() {
+    const draft=pendingTextDraft;if(!draft)return;
+    try {
+      const result=await api(`/events/${encodeURIComponent(eventInput.value.trim())}/disruption-drafts`,
+        {method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},
+         body:JSON.stringify({message:draft.message,expected_revision:draft.revision})});
+      if(result.decision==="SUBMITTED") {
+        pendingTextDraft=null;textInput.value="";draftPanel.replaceChildren();
+        await loadEvent();say("Report sent. Your accepted commitment remains unchanged while the coordinator reviews it.");
+      } else {
+        pendingTextDraft=null;showParticipantDraft(result.error || result.reason || "The report needs clarification.");
+      }
+    } catch(error){pendingTextDraft=null;showParticipantDraft(`Report was not sent: ${error.message}`);}
   }
 
   function signOut() {
     accessToken = null; accessExpiresAt = 0;
+    stopRefresh(); loadedEvent="";
+    textInput.disabled=true; reviewButton.disabled=true;
     loginButton.hidden = false;
     logoutButton.hidden = true;
     loadButton.disabled = true;
     accepted.textContent = "Sign in to view your accepted commitment.";
-    proposals.textContent = "No event loaded.";
+    proposals.textContent = "Sign in to view pending decisions.";
     const url = new URL("/logout", config.cognitoDomain);
     url.search = new URLSearchParams({client_id: config.clientId, logout_uri: config.logoutUris?.participant || redirectUri()});
     location.assign(url);
@@ -219,6 +280,9 @@
   loginButton.addEventListener("click", () => signIn().catch((error) => say(error.message)));
   logoutButton.addEventListener("click", signOut);
   loadButton.addEventListener("click", loadEvent);
+  document.querySelector("#participantMessage").addEventListener("submit",previewParticipantReport);
+  textInput.addEventListener("input",()=>{if(pendingTextDraft){pendingTextDraft=null;draftPanel.replaceChildren();}});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden) stopRefresh(); else if(accessToken&&loadedEvent) { loadEvent(true); startRefresh(); }});
   eventInput.value = new URLSearchParams(location.search).get("event") || "";
   if (!validConfig) {
     loginButton.disabled = true;

@@ -116,6 +116,8 @@ This is one controlled case, not a claim about real wedding operating time. The 
 
 ## AWS operations
 
+Optional Twilio WhatsApp vendor reporting is documented in [`aws/whatsapp.md`](aws/whatsapp.md). A signed inbound report is only a draft until a Cognito-authenticated coordinator confirms it. Review and approval continue through the existing protected product pages.
+
 The live Cognito, Amplify, API Gateway, Lambda, DynamoDB and Step Functions resources are in `ap-southeast-2`. Use AWS CLI from the authenticated operator's PowerShell session; do not expose its credentials to the browser.
 
 Deploy only static frontend changes to the existing Amplify app and branch:

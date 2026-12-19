@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import fields, is_dataclass
 from enum import Enum
+from hashlib import sha256
+import hmac
 import json
 from threading import RLock
 from typing import Protocol
@@ -87,7 +89,7 @@ class Repository(Protocol):
     def read(self, event_id: str): ...
     def receipt(self, event_id: str, command_id: str): ...
     def commit(self, event_id: str, expected_revision: int | None, state, command_id: str,
-               request_hash: str, outcome: dict) -> bool: ...
+               request_hash: str, outcome: dict, whatsapp_registration=None) -> bool: ...
 
 
 class InMemoryRepository:
@@ -95,6 +97,9 @@ class InMemoryRepository:
     def __init__(self):
         self._states = {}
         self._receipts = {}
+        self._whatsapp = {}
+        self._notification_claims = set()
+        self.phone_hash_key = b"pursuit-local-phone-digest-key"
         self._lock = RLock()
 
     def read(self, event_id):
@@ -106,18 +111,56 @@ class InMemoryRepository:
         with self._lock:
             return self._receipts.get((event_id, command_id))
 
-    def commit(self, event_id, expected_revision, state, command_id, request_hash, outcome):
+    def commit(self, event_id, expected_revision, state, command_id, request_hash, outcome, whatsapp_registration=None):
         with self._lock:
             prior = self._states.get(event_id)
             current = None if prior is None else prior[0]
             if current != expected_revision or (event_id, command_id) in self._receipts:
                 return False
+            if whatsapp_registration:
+                phone, owner_event, subject, participant = whatsapp_registration
+                phone_key = hmac.new(self.phone_hash_key, phone.encode(), "sha256").hexdigest()
+                prior_phone = self._whatsapp.get(phone_key)
+                if prior_phone is not None and prior_phone != (owner_event, subject, participant):
+                    return False
             revision = 1 if current is None else current + (state is not None)
             if state is not None:
                 blob = canonical(state)
                 self._check_size(event_id, revision, blob)
                 self._states[event_id] = (revision, blob)
+            if whatsapp_registration:
+                self._whatsapp[phone_key] = (owner_event, subject, participant)
             self._receipts[event_id, command_id] = {"request_hash": request_hash, "outcome": outcome}
+            return True
+
+    def prepare_whatsapp_registration(self, phone, event_id, subject, participant):
+        existing = self.find_whatsapp(phone)
+        row = (event_id, subject, participant)
+        if existing == row:
+            return None
+        if existing is not None:
+            raise ValueError("WhatsApp number is already registered to another event participant")
+        return (phone, event_id, subject, participant)
+
+    def register_whatsapp(self, phone, event_id, subject, participant):
+        key = hmac.new(self.phone_hash_key, phone.encode(), "sha256").hexdigest()
+        row = (event_id, subject, participant)
+        with self._lock:
+            if key in self._whatsapp and self._whatsapp[key] != row:
+                raise ValueError("WhatsApp number is already registered to another event participant")
+            self._whatsapp[key] = row
+
+    def find_whatsapp(self, phone):
+        with self._lock:
+            key = hmac.new(self.phone_hash_key, phone.encode(), "sha256").hexdigest()
+            return self._whatsapp.get(key)
+
+    def claim_notification(self, event_id, proposal_id, participant, generation=1):
+        key = (event_id, proposal_id, generation, participant)
+        with self._lock:
+            if key in self._notification_claims:
+                return False
+            self._notification_claims.add(key)
             return True
 
     @staticmethod
@@ -135,8 +178,9 @@ class InMemoryRepository:
 
 class DynamoDBRepository:
     """Single-item aggregate plus receipt rows, updated in one DynamoDB transaction."""
-    def __init__(self, client, table_name: str):
+    def __init__(self, client, table_name: str, phone_hash_key: bytes | None = None):
         self.client, self.table_name = client, table_name
+        self.phone_hash_key = phone_hash_key
 
     @staticmethod
     def _key(event_id, suffix="STATE"):
@@ -155,7 +199,66 @@ class DynamoDBRepository:
             return None
         return {"request_hash": item["request_hash"]["S"], "outcome": json.loads(item["outcome"]["S"])}
 
-    def commit(self, event_id, expected_revision, state, command_id, request_hash, outcome):
+    @staticmethod
+    def _private_key(namespace, value):
+        digest = sha256(value.encode("utf-8")).hexdigest()
+        return {"PK": {"S": f"{namespace}#{digest}"}, "SK": {"S": "RECORD"}}
+
+    def _phone_key(self, phone):
+        if not self.phone_hash_key:
+            raise RuntimeError("WhatsApp registration digest key is unavailable")
+        digest = hmac.new(self.phone_hash_key, phone.encode("utf-8"), "sha256").hexdigest()
+        return {"PK": {"S": f"WHATSAPP#{digest}"}, "SK": {"S": "RECORD"}}
+
+    def prepare_whatsapp_registration(self, phone, event_id, subject, participant):
+        existing = self.find_whatsapp(phone)
+        row = (event_id, subject, participant)
+        if existing == row:
+            return None
+        if existing is not None:
+            raise ValueError("WhatsApp number is already registered to another event participant")
+        return (phone, event_id, subject, participant)
+
+    def register_whatsapp(self, phone, event_id, subject, participant):
+        key = self._phone_key(phone)
+        item = {**key, "kind": {"S": "WHATSAPP_REGISTRATION"},
+                "event_id": {"S": event_id}, "subject": {"S": subject},
+                "participant": {"S": participant}}
+        try:
+            self.client.put_item(TableName=self.table_name, Item=item,
+                ConditionExpression="attribute_not_exists(PK)")
+        except Exception as exc:
+            code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
+            if code != "ConditionalCheckFailedException":
+                raise
+            existing = self.client.get_item(TableName=self.table_name, Key=key,
+                ConsistentRead=True).get("Item", {})
+            if (existing.get("event_id", {}).get("S"), existing.get("subject", {}).get("S"),
+                    existing.get("participant", {}).get("S")) != (event_id, subject, participant):
+                raise ValueError("WhatsApp number is already registered to another event participant")
+
+    def find_whatsapp(self, phone):
+        item = self.client.get_item(TableName=self.table_name,
+            Key=self._phone_key(phone), ConsistentRead=True).get("Item")
+        if not item or item.get("kind", {}).get("S") != "WHATSAPP_REGISTRATION":
+            return None
+        return (item["event_id"]["S"], item["subject"]["S"], item["participant"]["S"])
+
+    def claim_notification(self, event_id, proposal_id, participant, generation=1):
+        identity = f"{event_id}\0{proposal_id}\0{generation}\0{participant}"
+        key = self._private_key("WHATSAPP_NOTICE", identity)
+        try:
+            self.client.put_item(TableName=self.table_name,
+                Item={**key, "kind": {"S": "WHATSAPP_NOTICE"}},
+                ConditionExpression="attribute_not_exists(PK)")
+            return True
+        except Exception as exc:
+            code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
+            if code == "ConditionalCheckFailedException":
+                return False
+            raise
+
+    def commit(self, event_id, expected_revision, state, command_id, request_hash, outcome, whatsapp_registration=None):
         receipt_key = self._key(event_id, f"COMMAND#{command_id}")
         receipt_item = {**receipt_key, "kind": {"S": "COMMAND"},
                         "request_hash": {"S": request_hash},
@@ -188,6 +291,14 @@ class DynamoDBRepository:
             actions.append({"Put": {"TableName": self.table_name, "Item": state_item,
                 "ConditionExpression": "revision = :expected",
                 "ExpressionAttributeValues": {":expected": {"N": str(expected_revision)}}}})
+        if whatsapp_registration:
+            phone, owner_event, subject, participant = whatsapp_registration
+            phone_key = self._phone_key(phone)
+            registration_item = {**phone_key, "kind": {"S": "WHATSAPP_REGISTRATION"},
+                "event_id": {"S": owner_event}, "subject": {"S": subject},
+                "participant": {"S": participant}}
+            actions.append({"Put": {"TableName": self.table_name, "Item": registration_item,
+                "ConditionExpression": "attribute_not_exists(PK)"}})
         actions.append({"Put": {"TableName": self.table_name, "Item": receipt_item,
             "ConditionExpression": "attribute_not_exists(PK)"}})
         try:

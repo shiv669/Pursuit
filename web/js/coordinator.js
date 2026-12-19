@@ -7,6 +7,11 @@
   let accessToken = null;
   let accessExpiresAt = 0;
   let current = null;
+  let refreshTimer = null;
+  let refreshRunning = false;
+  let outcomeEvent = "";
+  const recentOutcomes = [];
+  let pendingTextDraft = null;
   const say = (message, kind = "") => { status.textContent = message; status.className = `coord-status ${kind}`.trim(); };
   const encode = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const random = (size) => encode(crypto.getRandomValues(new Uint8Array(size)));
@@ -17,6 +22,9 @@
 
   function clearSession(message) {
     accessToken = null; accessExpiresAt = 0;
+    stopRefresh();
+    current = null; $("#conversation").replaceChildren(); $("#revision").textContent = "Sign in to load an event";
+    $("#coordinatorText").disabled=true; $("#coordinatorReview").disabled=true;
     sessionStorage.setItem("pursuit.coord.event", eventId.value.trim());
     $("#login").hidden = false; $("#logout").hidden = true; $("#load").disabled = true;
     say(`${message} Sign in again to continue. Your event key is retained in this tab.`, "error");
@@ -36,7 +44,7 @@
 
   async function finishLogin() {
     const params = new URLSearchParams(location.search), code = params.get("code");
-    if (!code) return;
+    if (!code) { say("Sign in with the coordinator Cognito account, then load an event key."); return; }
     const expected = sessionStorage.getItem("pursuit.coord.state"), verifier = sessionStorage.getItem("pursuit.coord.verifier");
     history.replaceState(null, "", "/coordinator.html");
     if (!expected || params.get("state") !== expected || !verifier) throw new Error("Sign-in state check failed. Start login again.");
@@ -69,6 +77,117 @@
   const time = (minutes) => `${String(Math.floor(minutes/60)).padStart(2,"0")}:${String(minutes%60).padStart(2,"0")}`;
   const minuteValue = (value) => { const match = /^(\d{2}):(\d{2})$/.exec(value || ""); if (!match || Number(match[1])>23 || Number(match[2])>59) return null; return Number(match[1])*60 + Number(match[2]); };
   const line = (parent, text, cls = "") => { const node = document.createElement("p"); node.textContent = text; if (cls) node.className = cls; parent.append(node); return node; };
+
+  function stopRefresh() {
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+
+  function startRefresh() {
+    stopRefresh();
+    if (!accessToken || !current || document.hidden) return;
+    refreshTimer = setInterval(() => { if (!refreshRunning) load(true); }, 15000);
+  }
+
+  function bubble(root, kind, heading, text) {
+    const card = document.createElement("article");
+    card.className = `chat-message ${kind || "system"}`;
+    const title = document.createElement("h3"); title.textContent = heading; card.append(title);
+    if (text) line(card, text, "chat-copy");
+    root.append(card);
+    return card;
+  }
+
+  function renderConversation(state) {
+    const root = $("#conversation"); root.replaceChildren();
+    const plan = state.accepted_plan || {};
+    const commitments = [...(plan.commitments || [])].sort((a,b)=>a.start-b.start);
+    const accepted = bubble(root, "accepted", `Accepted plan · version ${plan.version ?? "unknown"}`,
+      `Event revision ${state.revision}. This is the plan currently accepted for the event.`);
+    const blocked = new Set(state.blocked_commitments || []);
+    for (const item of commitments) {
+      const activity = (state.event?.activities || []).find((row)=>row.name===item.commitment_id);
+      const protectedCommitment = activity && (activity.state === "STARTED" || activity.state === "COMPLETED" || activity.change_prohibited);
+      line(accepted, `${time(item.start)} · ${item.commitment_id} · ${item.participant}${blocked.has(item.commitment_id) ? " · BLOCKED pending recovery" : protectedCommitment ? " · protected commitment" : " · accepted"}`, blocked.has(item.commitment_id) ? "chat-blocked" : "chat-line");
+    }
+    for (const disruption of state.incoming_disruptions || []) {
+      const assumption = bubble(root, "observed", "Observed change", `${view.assumptionLabel(disruption.assumption)} changed.`);
+      if (Number.isInteger(disruption.actual_start)) line(assumption, `${disruption.commitment_id || "Activity"} actually started at ${time(disruption.actual_start)}.`, "chat-line");
+      for (const [name,start,end] of disruption.window_updates || []) line(assumption, `${name} availability changed to ${time(start)}–${time(end)}.`, "chat-line");
+      const resources = disruption.resource_windows || [];
+      for (const [name,start,end] of resources) line(assumption, `${name} availability: ${time(start)}–${time(end)}.`, "chat-line");
+      if (disruption.affected_commitments?.length) line(assumption, `Affected through dependencies: ${disruption.affected_commitments.join(", ")}.`, "chat-impact");
+      for (const id of disruption.affected_commitments || []) if (blocked.has(id)) line(assumption, `${id} is blocked until a valid recovery activates.`, "chat-blocked");
+    }
+    for (const draft of state.whatsapp_drafts || []) {
+      const report = bubble(root, "report", `${draft.source === "WEB" ? "Participant report" : "Vendor report"} · ${draft.participant} · ${draft.status}`, draft.message);
+      const data = draft.disruption || {};
+      if (Number.isInteger(data.actual_start)) line(report, `Interpreted as ${data.commitment_id} starting at ${time(data.actual_start)}.`, "chat-impact");
+      for (const [name,start,end] of data.window_updates || []) line(report, `Interpreted availability: ${name}, ${time(start)}–${time(end)}.`, "chat-impact");
+      for (const [name,start,end] of data.resource_windows || []) line(report, `Interpreted resource window: ${name}, ${time(start)}–${time(end)}.`, "chat-impact");
+      if (draft.status === "PENDING") {
+        line(report, "This is a draft. Confirming records the observed disruption; it does not approve or activate a replacement.", "chat-copy");
+        for (const [label,action] of [["Confirm report", "confirm"], ["Dismiss", "reject"]]) {
+          const button=document.createElement("button"); button.className=`button ${action === "confirm" ? "primary" : "secondary"}`; button.textContent=label;
+          button.addEventListener("click",()=>mutate(`${path()}/whatsapp/drafts/${encodeURIComponent(draft.draft_id)}/${action}`,{})); report.append(button);
+        }
+      }
+    }
+    const proposals = state.proposals || [];
+    const active = [...proposals].reverse().find((item)=>item.state === "PROPOSED");
+    const historical = proposals.filter((item)=>item !== active);
+    const renderProposal = (proposal, historyOnly = false) => {
+      const currentProposal = proposal === active && !historyOnly;
+      const valid = new Set(state.valid_approvals?.[proposal.proposal_id] || []);
+      const search = proposal.search_status === "OPTIMAL" ? "Feasible; optimality established" : proposal.search_status === "FEASIBLE" ? "Feasible candidate; optimality not established" : proposal.search_status === "INFEASIBLE" ? "No feasible recovery" : proposal.search_status === "SEARCH_EXHAUSTED" ? "Search limit reached; feasibility unknown" : `Search status: ${proposal.search_status || "not recorded"}`;
+      const card = bubble(root, currentProposal ? "proposal current" : "proposal historical", `${currentProposal ? "Current recovery proposal" : "Proposal history"} · ${proposal.state}`, search);
+      if (historyOnly) card.classList.add("chat-history-item");
+      const changes = proposal.changes || [];
+      if (!changes.length) line(card, "No commitment changes were recorded for this proposal.", "chat-copy");
+      for (const change of changes) line(card, `${change.commitment_id} · ${time(change.before_start)} → ${time(change.after_start)} · ${change.participant}`, "chat-change");
+      const currentCommitments = new Set(changes.map((item)=>item.commitment_id));
+      const affected = new Set((proposal.resolves_blocked || []));
+      for (const item of commitments) if (!currentCommitments.has(item.commitment_id) && affected.has(item.commitment_id)) line(card, `${item.commitment_id} stays at ${time(item.start)}; its supporting conditions are part of this recovery.`, "chat-impact");
+      for (const requirement of proposal.requirements || []) {
+        const ok = valid.has(requirement.participant);
+        const earlier = proposals.find((item)=>item !== proposal && item.state === "SUPERSEDED" && (state.approvals?.[item.proposal_id] || []).includes(requirement.participant));
+        const oldRequirement = earlier?.requirements?.find((item)=>item.participant===requirement.participant);
+        const oldVersions = new Map(oldRequirement?.assumptions || []);
+        const changed = (requirement.assumptions || []).filter(([name,version])=>oldVersions.has(name)&&oldVersions.get(name)!==version);
+        line(card, `${requirement.participant}: ${ok ? "approval remains valid" : changed.length ? "approval needs reconsideration" : "decision needed"}${requirement.commitments?.length ? ` · ${requirement.commitments.join(", ")}` : ""}.`, ok ? "chat-valid" : "chat-pending");
+        if (changed.length) line(card, `Reason: ${changed.map(([name])=>`${view.assumptionLabel(name)} has changed since that approval`).join("; ")}.`, "chat-impact");
+        else if (!ok && earlier && oldRequirement?.content_hash !== requirement.content_hash) line(card, "The earlier proposed commitment or its approval context changed; this participant must decide again.", "chat-impact");
+        if (ok && earlier && oldRequirement?.content_hash === requirement.content_hash) line(card, "Earlier approval retained: its commitment and supporting assumptions still match.", "chat-copy");
+        else if (ok && earlier && oldRequirement?.content_hash !== requirement.content_hash) line(card, "A current approval is recorded for the changed proposal.", "chat-copy");
+        else if (ok) line(card, "Approval is valid for this proposal.", "chat-copy");
+      }
+      const required = (proposal.requirements || []).length;
+      const approved = (proposal.requirements || []).filter((item)=>valid.has(item.participant)).length;
+      if (required) line(card, `${approved} of ${required} required approvals currently valid. A feasible plan is not authorized until all required decisions are valid.`, "chat-copy");
+      if (proposal.expires_at_epoch) line(card, `Decision deadline: ${new Date(proposal.expires_at_epoch*1000).toLocaleString()}.`, "chat-copy");
+      if (proposal.state !== "PROPOSED") line(card, `This proposal is ${proposal.state.toLowerCase()} and cannot be activated.`, "chat-blocked");
+      if (currentProposal && proposal.search_status === "INFEASIBLE") line(card, "The accepted plan remains in place. No replacement was established.", "chat-blocked");
+      if (currentProposal && proposal.search_status === "SEARCH_EXHAUSTED") line(card, "Feasibility is unknown. Search exhaustion is not proof that recovery is impossible.", "chat-blocked");
+      if (currentProposal && ["OPTIMAL", "FEASIBLE"].includes(proposal.search_status) && approved === required) {
+        const button=document.createElement("button"); button.className="button primary"; button.textContent="Activate approved replacement";
+        button.addEventListener("click",()=>mutate(`${path()}/proposals/${encodeURIComponent(proposal.proposal_id)}/activate`,{})); card.append(button);
+      } else if (currentProposal && approved < required) line(card, "Activation is not available yet. Wait for each participant to review this proposal.", "chat-pending");
+      return card;
+    };
+    if (active) renderProposal(active);
+    if (historical.length) {
+      const history = document.createElement("details"); history.className="chat-history";
+      const summary=document.createElement("summary"); summary.textContent=`Earlier proposals (${historical.length})`; history.append(summary); root.append(history);
+      for (const proposal of historical) history.append(renderProposal(proposal, true));
+    }
+    const activationHistory = (state.history || []).filter((item)=>item.type === "activate" || item.type === "reject_proposal");
+    if (activationHistory.length) {
+      const records=bubble(root, "system", "Decision record", "These outcomes are from the event's persisted command history.");
+      for (const item of activationHistory.slice(-5)) line(records, `${item.type === "activate" ? "Activation" : "Participant rejection"}: ${item.outcome} · ${new Date(item.at*1000).toLocaleString()}.`, "chat-copy");
+    }
+    for (const outcome of recentOutcomes) bubble(root, outcome.refused ? "observed" : "system", outcome.title, outcome.text);
+    if (!active && !proposals.length && !state.incoming_disruptions?.length && !state.whatsapp_drafts?.length) line(root, "No disruption is waiting. The accepted plan remains current.", "chat-empty");
+  }
 
   function addField(parent, title, value, key, type = "text", options = null) {
     const label=document.createElement("label"); label.textContent=title;
@@ -147,11 +266,13 @@
     return [...affected].sort();
   }
   function fillChoices() {
-    const activity = $("#activity"); activity.replaceChildren();
+    const activity = $("#activity"), previousActivity = activity.value; activity.replaceChildren();
     for (const row of current.event.activities) { const opt=document.createElement("option"); opt.value=row.name; opt.textContent=row.name; activity.append(opt); }
+    if ([...activity.options].some((option)=>option.value===previousActivity)) activity.value=previousActivity;
     const resources = [...new Set((current.event.resource_windows || []).map((row) => row[0]))];
-    const resource = $("#resource"); resource.replaceChildren();
+    const resource = $("#resource"), previousResource = resource.value; resource.replaceChildren();
     for (const name of resources) { const opt=document.createElement("option"); opt.value=name; opt.textContent=name; resource.append(opt); }
+    if ([...resource.options].some((option)=>option.value===previousResource)) resource.value=previousResource;
     const labels = [...new Set(Object.values(current.participants || {}))];
     const select = $("#participantLabel"); select.replaceChildren();
     for (const name of labels) { const opt=document.createElement("option"); opt.value=name; opt.textContent=name; select.append(opt); }
@@ -160,6 +281,10 @@
   }
   function render(state) {
     current = state; $("#revision").textContent = `Revision ${state.revision} · plan ${state.accepted_plan.version}`;
+    if (pendingTextDraft && pendingTextDraft.revision !== state.revision) {
+      pendingTextDraft = null;
+      showDraftNotice("The event changed after this text was reviewed. Review it again against the current event before recording.");
+    }
     const timeline=$("#timeline"); timeline.replaceChildren();
     const accepted = state.accepted_plan.commitments || [];
     for (const item of [...accepted].sort((a,b)=>a.start-b.start)) {
@@ -171,11 +296,89 @@
     }
     for (const blocked of state.blocked_commitments || []) line(timeline, `${blocked} · blocked pending recovery`, "coord-warning");
     for (const disruption of state.incoming_disruptions || []) line(timeline, `Observed reality: ${disruption.disruption_id} changed ${disruption.assumption} to version ${disruption.version}`, "coord-warning");
-    fillChoices(); renderProposals(state); renderApprovals(state);
+    fillChoices(); renderConversation(state); renderProposals(state); renderApprovals(state); renderWhatsAppDrafts(state.whatsapp_drafts || []); renderDirective(state);
+    $("#coordinatorText").disabled=false; $("#coordinatorReview").disabled=false;
     const history=$("#history"); history.replaceChildren();
     for (const entry of state.history || []) { const li=document.createElement("li"); li.textContent=`${new Date(entry.at*1000).toLocaleString()} · ${entry.type} · ${entry.outcome}`; history.append(li); }
     $("#disrupt").disabled=false; $("#propose").disabled=false;
-    say(`Event loaded from the authenticated API at revision ${state.revision}.`);
+  }
+  function renderDirective(state) {
+    const title=$("#directiveTitle"), text=$("#directiveText"), action=$("#directiveAction");
+    action.hidden=true; action.onclick=null;
+    const jump=(selector,label)=>{action.textContent=label;action.hidden=false;action.onclick=()=>{const advanced=$("#advancedControls");if(advanced)advanced.open=true;document.querySelector(selector)?.scrollIntoView({behavior:"smooth",block:"center"});};};
+    const pending=(state.whatsapp_drafts||[]).filter((draft)=>draft.status==="PENDING");
+    if (pending.length) {
+      title.textContent="Review the incoming vendor report";
+      text.textContent=`${pending.length} report${pending.length===1?" is":"s are"} awaiting your confirmation. The accepted plan has not changed.`;
+      action.hidden=true; return;
+    }
+    const proposals=state.proposals||[];
+    const active=[...proposals].reverse().find((proposal)=>proposal.state==="PROPOSED");
+    if (active) {
+      const valid=new Set(state.valid_approvals?.[active.proposal_id]||[]);
+      const waiting=(active.requirements||[]).filter((requirement)=>!valid.has(requirement.participant)).map((requirement)=>requirement.participant);
+      if (!waiting.length && active.search_status!=="SEARCH_EXHAUSTED") {
+        title.textContent="All required approvals are valid";
+        text.textContent="The current proposal message shows the replacement and its activation action.";
+        action.hidden=true;
+      } else {
+        title.textContent="Waiting for participant decisions";
+        text.textContent=waiting.length ? `Still needed or reconsidered: ${[...new Set(waiting)].join(", ")}. The accepted plan remains in place.` : "Search ended before feasibility was established. Do not treat this proposal as a confirmed recovery.";
+        action.hidden=true;
+      }
+      return;
+    }
+    const latest=[...proposals].reverse()[0];
+    if (latest?.state==="SUPERSEDED" && (state.blocked_commitments||[]).length) {
+      title.textContent="The earlier proposal is superseded";
+      text.textContent="Do not activate that version. New observed conditions require a current recovery proposal; the accepted plan has not changed.";
+      action.textContent="Generate current recovery"; action.hidden=false;
+      action.onclick=()=>{const advanced=$("#advancedControls");advanced.open=true;$("#propose").click();}; return;
+    }
+    if (latest?.search_status==="INFEASIBLE") {
+      title.textContent="No valid recovery was found";
+      text.textContent="The accepted plan is unchanged. Review the blocking constraints and report new facts only when they are confirmed.";
+      return;
+    }
+    if (latest?.search_status==="SEARCH_EXHAUSTED") {
+      title.textContent="Recovery is still unknown";
+      text.textContent="The search limit was reached; that does not prove the event is infeasible.";
+      return;
+    }
+    if ((state.blocked_commitments||[]).length) {
+      title.textContent="Observed changes need a replacement plan";
+      text.textContent=`${state.blocked_commitments.length} commitment${state.blocked_commitments.length===1?" is":"s are"} blocked pending recovery.`;
+      action.textContent="Generate recovery proposal"; action.hidden=false;
+      action.onclick=()=>{const advanced=$("#advancedControls");advanced.open=true;$("#propose").click();}; return;
+    }
+    title.textContent="The accepted plan is current";
+    text.textContent="No disruption is waiting for recovery. Record a change only after it is observed.";
+  }
+  function renderWhatsAppDrafts(drafts) {
+    $("#whatsappPanel").hidden = !drafts.length;
+    const root=$("#whatsappDrafts"); root.replaceChildren();
+    if (!drafts.length) { root.textContent="No WhatsApp disruption reports."; return; }
+    for (const draft of [...drafts].reverse()) {
+      const box=document.createElement("article"); box.className="coord-proposal";
+      line(box,`${draft.participant}: ${draft.status}`);
+      const message=document.createElement("p"); message.textContent=draft.message; box.append(message);
+      const observed=draft.disruption || {};
+      const interpretation=document.createElement("p"); interpretation.className="coord-warning";
+      if (observed.actual_start !== null && observed.actual_start !== undefined) {
+        interpretation.textContent=`Reported fact for confirmation: ${observed.commitment_id || observed.affected_commitments?.[0] || "Unknown activity"} actually started at ${time(observed.actual_start)}.`;
+      } else if ((observed.window_updates || []).length) {
+        interpretation.textContent="Reported availability for confirmation: " + observed.window_updates.map(([name,start,end])=>`${name}, ${time(start)}–${time(end)}`).join("; ") + ".";
+      } else if ((observed.resource_windows || []).length) {
+        const resource=(observed.assumption || "").replace(/^resource:/,"");
+        interpretation.textContent="Reported resource availability for confirmation: " + observed.resource_windows.filter(([name])=>name===resource).map(([name,start,end])=>`${name}, ${time(start)}–${time(end)}`).join("; ") + ".";
+      } else interpretation.textContent="The message did not produce a supported structured disruption.";
+      box.append(interpretation);
+      if (draft.status === "PENDING") for (const [label,action] of [["Confirm disruption","confirm"],["Dismiss report","reject"]]) {
+        const button=document.createElement("button"); button.className=action === "confirm" ? "button primary" : "button secondary"; button.textContent=label;
+        button.addEventListener("click",()=>mutate(`${path()}/whatsapp/drafts/${encodeURIComponent(draft.draft_id)}/${action}`,{})); box.append(button);
+      }
+      root.append(box);
+    }
   }
   function renderProposals(state) {
     const root=$("#proposals"); root.replaceChildren();
@@ -242,24 +445,42 @@
     }
     if (!(state.proposals || []).length) root.textContent="No participant decisions requested yet.";
   }
-  async function load() {
+  async function load(silent = false) {
     const id=eventId.value.trim(); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) { say("Enter a valid event key."); return; }
-    try { render(await api(`/events/${encodeURIComponent(id)}`)); return true; }
+    if (outcomeEvent && outcomeEvent !== id) recentOutcomes.length=0;
+    outcomeEvent=id;
+    if (refreshRunning) return false;
+    refreshRunning = true;
+    try { render(await api(`/events/${encodeURIComponent(id)}`)); if (!silent) { const feed=$("#conversation"); feed.scrollTop=feed.scrollHeight; say(`Event refreshed at revision ${current.revision}.`, "success"); } startRefresh(); return true; }
     catch(error) { say(error.message, "error"); return false; }
+    finally { refreshRunning = false; }
   }
   async function mutate(url, body) {
     try { const result=await api(url,{method:"POST",headers:{"Idempotency-Key":key()},body:JSON.stringify(body)});
-      const outcome=result.search_status ? `Search: ${result.search_status}. ${result.search_status === "OPTIMAL" ? "Feasible candidate; optimality established." : result.search_status === "FEASIBLE" ? "Feasible candidate; optimality is not established." : "No feasible candidate was established."}`
+      const confirmedReport=result.disruption_status === "RECORDED" ? "WhatsApp report confirmed and recorded. " : "";
+      const outcome=result.search_status ? `${confirmedReport}Search: ${result.search_status}. ${result.search_status === "OPTIMAL" ? "Feasible candidate; optimality established." : result.search_status === "FEASIBLE" ? "Feasible candidate; optimality is not established." : result.search_status === "INFEASIBLE" ? "No feasible recovery exists under the recorded constraints." : result.search_status === "SEARCH_EXHAUSTED" ? "Search limit reached; feasibility remains unknown." : "Search did not return a recognized outcome."}`
         : result.status === "INFEASIBLE" ? "No feasible recovery was found. The accepted plan remains unchanged; affected commitments stay blocked."
         : result.status === "SEARCH_EXHAUSTED" ? "Search limit reached. Feasibility is unknown and no proposal was created."
         : `Command result: ${result.status || "completed"}`;
       const refreshed=await load();
-      const refused=result.status === "REJECTED" || result.status === "INFEASIBLE" || result.status === "SEARCH_EXHAUSTED";
-      say(refreshed ? `${outcome}${result.workflow_status ? ` · expiry workflow ${result.workflow_status}` : ""}.`
-        : `${outcome}. The command response was received, but the current event could not be refreshed.`,
+      const delivery=result.whatsapp_delivery;
+      const deliveryNote=delivery ? ` WhatsApp notices: ${delivery.sent || 0} sent, ${delivery.unregistered || 0} without a registered number, ${delivery.failed || 0} failed, ${delivery.duplicate_suppressed || 0} duplicate attempts suppressed${delivery.reason ? ` (${delivery.reason})` : ""}.${(delivery.failed || 0) > 0 ? " Participant review remains available through the signed-in web page." : ""}` : "";
+      const refused=result.status === "REJECTED" || result.status === "INFEASIBLE" || result.status === "SEARCH_EXHAUSTED" || (delivery?.failed || 0)>0;
+      recentOutcomes.push({title:refused ? "Service response · action needs attention" : "Service response",text:`${outcome}${result.reason ? ` ${result.reason}` : ""}${deliveryNote}`,refused});
+      if(recentOutcomes.length>4) recentOutcomes.shift();
+      if (current) renderConversation(current);
+      say(refreshed ? `${outcome}${result.workflow_status ? ` · expiry workflow ${result.workflow_status}` : ""}.${deliveryNote}`
+        : `${outcome}.${deliveryNote} The command response was received, but the current event could not be refreshed.`,
         refused || !refreshed ? "error" : "success");
       return result;
-    } catch(error) { say(error.message, "error"); return null; }
+    } catch(error) {
+      if (url.endsWith("/activate") && current) {
+        recentOutcomes.push({title:"Activation refused",text:`${error.message} The accepted plan remains unchanged until a valid activation succeeds.`,refused:true});
+        if(recentOutcomes.length>4) recentOutcomes.shift();
+        await load(true);
+      }
+      say(error.message, "error"); return null;
+    }
   }
   async function createEvent() {
     try { const definition=buildDefinition(); const id=$("#newEventId").value.trim();
@@ -271,8 +492,9 @@
   }
   async function assign() {
     const subject=$("#subject").value.trim(), participant=$("#participantLabel").value;
+    const whatsapp_number=$("#whatsappNumber").value.trim();
     if (!subject || !participant) { say("Provide the verified Cognito subject and an assigned participant label."); return; }
-    await mutate(`${path()}/members`,{subject,role:"PARTICIPANT",participant});
+    await mutate(`${path()}/members`,{subject,role:"PARTICIPANT",participant,...(whatsapp_number ? {whatsapp_number} : {})});
   }
   async function disrupt() {
     const kind=$("#kind").value, name=$("#activity").value;
@@ -294,7 +516,52 @@
       disruption={disruption_id:id,assumption:`resource:${resource}`,version:(current.assumptions?.[`resource:${resource}`]||0)+1,
         affected_commitments:closure(seeds),resource_windows:windows};
     }
-    await mutate(`${path()}/disruptions`,{disruption});
+    await mutate(`${path()}/disruptions`,{disruption,expected_revision:current.revision});
+  }
+  function showDraftNotice(message) {
+    const root=$("#coordinatorDraft"); root.replaceChildren();
+    const card=document.createElement("article"); card.className="message-draft";
+    const text=document.createElement("p"); text.textContent=message; card.append(text); root.append(card);
+  }
+  function summarizeDraft(draft) {
+    const data=draft.disruption;
+    if (Number.isInteger(data.actual_start)) return `${draft.target} reported start: ${time(data.actual_start)}.`;
+    if (data.window_updates?.length) return data.window_updates.map(([name,start,end])=>`${name} availability: ${time(start)} to ${time(end)}.`).join(" ");
+    const resource=(data.assumption||"").replace(/^resource:/,"");
+    const window=(data.resource_windows||[]).find(([name])=>name===resource);
+    return window ? `${resource} availability: ${time(window[1])} to ${time(window[2])}.` : "Availability change.";
+  }
+  async function previewCoordinatorMessage(event) {
+    event.preventDefault();
+    const message=$("#coordinatorText").value.trim();
+    pendingTextDraft=null;
+    if(!message){showDraftNotice("Describe one observed change first.");return;}
+    try {
+      const result=await api(`${path()}/disruption-drafts/preview`,{method:"POST",body:JSON.stringify({message})});
+      const root=$("#coordinatorDraft"); root.replaceChildren();
+      const card=document.createElement("article"); card.className="message-draft";
+      const quote=document.createElement("p"); quote.textContent=`You wrote: “${message}”`; card.append(quote);
+      const summary=document.createElement("p"); summary.textContent=result.decision==="DRAFT" ? summarizeDraft(result) : result.reason; card.append(summary);
+      const certainty=document.createElement("p"); certainty.className="message-certainty";
+      certainty.textContent=result.certainty==="ESTIMATE" ? "Estimate only · nothing was recorded. Confirm the actual time when known." : result.decision==="DRAFT" ? "Reported change · not yet part of event state." : "Needs clarification · nothing was recorded."; card.append(certainty);
+      if(result.decision==="DRAFT") {
+        pendingTextDraft={message,revision:result.based_on_revision,disruption:result.disruption,target:result.target};
+        const actions=document.createElement("div");actions.className="message-draft-actions";
+        const confirm=document.createElement("button");confirm.type="button";confirm.className="button primary";confirm.textContent="Confirm and record observed change";
+        confirm.addEventListener("click",confirmCoordinatorDraft); actions.append(confirm); card.append(actions);
+      }
+      root.append(card);
+    } catch(error){ showDraftNotice(`Could not review this report: ${error.message}`); }
+  }
+  async function confirmCoordinatorDraft() {
+    const draft=pendingTextDraft;if(!draft)return;
+    try {
+      const latest=await api(path());
+      if(latest.revision!==draft.revision){pendingTextDraft=null;render(latest);showDraftNotice("Event changed since review. Read the updated thread and review this message again.");return;}
+      const disruption={...draft.disruption,disruption_id:`observation-${crypto.randomUUID()}`};
+      const result=await mutate(`${path()}/disruptions`,{disruption,expected_revision:draft.revision});
+      if(result?.status==="RECORDED"){$("#coordinatorText").value="";pendingTextDraft=null;$("#coordinatorDraft").replaceChildren();}
+    }catch(error){showDraftNotice(`The report was not recorded: ${error.message}`);}
   }
   function switchDisruptionForm() {
     const resource=$("#kind").value==="resource_window";
@@ -302,7 +569,8 @@
     $("#endWrap").hidden=$("#kind").value==="observed_start";
   }
   function logout() {
-    accessToken=null; accessExpiresAt=0; current=null; $("#login").hidden=false; $("#logout").hidden=true; $("#load").disabled=true;
+    accessToken=null; accessExpiresAt=0; current=null; stopRefresh(); $("#conversation").replaceChildren(); $("#login").hidden=false; $("#logout").hidden=true; $("#load").disabled=true;
+    $("#coordinatorText").disabled=true; $("#coordinatorReview").disabled=true;
     const url=new URL("/logout",config.cognitoDomain); url.search=new URLSearchParams({client_id:config.clientId,logout_uri:config.logoutUris?.coordinator || callback()}); location.assign(url);
   }
   $("#login").addEventListener("click",()=>signIn().catch((error)=>say(error.message)));
@@ -316,6 +584,9 @@
   $("#disrupt").addEventListener("click",disrupt);
   $("#propose").addEventListener("click",()=>mutate(`${path()}/proposals`,{proposal_id:`recovery-${crypto.randomUUID()}`,search_bound:40000,approval_ttl_seconds:Number($("#ttl").value)}));
   $("#kind").addEventListener("change",switchDisruptionForm);
+  $("#coordinatorMessage").addEventListener("submit",previewCoordinatorMessage);
+  $("#coordinatorText").addEventListener("input",()=>{if(pendingTextDraft){pendingTextDraft=null;$("#coordinatorDraft").replaceChildren();}});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden) stopRefresh(); else if(accessToken&&current) { load(true); startRefresh(); }});
   addActivityRow();
   switchDisruptionForm();
   if (!configured) { $("#login").disabled=true; say("Cognito is not configured. Install the deployment-generated public auth-config.js."); return; }

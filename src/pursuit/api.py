@@ -17,6 +17,7 @@ from .repository import decode
 
 
 EVENT_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+WHATSAPP_E164 = re.compile(r"^\+[1-9][0-9]{7,14}$")
 COORDINATOR_GROUP = "pursuit-coordinators"
 PARTICIPANT_GROUP = "pursuit-participants"
 
@@ -195,6 +196,17 @@ def handle(request, processor):
             view = state if member["role"] == "COORDINATOR" else _participant_view(state, member["participant"])
             return _reply(200, _plain(view))
 
+        if method == "GET" and path == f"/events/{event_id}/whatsapp/drafts":
+            if "pursuit/read" not in scopes:
+                raise PermissionError("pursuit/read scope required")
+            state = processor.read(event_id)
+            member = _membership(state, claims["sub"])
+            _check_role_group(member, claims)
+            if member["role"] != "COORDINATOR":
+                raise PermissionError("coordinator membership required")
+            return _reply(200, {"event_id": event_id, "revision": state["revision"],
+                "drafts": _plain(state["whatsapp_drafts"])})
+
         if "pursuit/write" not in scopes:
             raise PermissionError("pursuit/write scope required")
         state = processor.read(event_id)
@@ -202,15 +214,52 @@ def handle(request, processor):
         _check_role_group(member, claims)
         body = _body(request)
         route = request.get("routeKey", "")
-        if route == "POST /events/{eventId}/members":
+        if route in ("POST /events/{eventId}/disruption-drafts/preview",
+                     "POST /events/{eventId}/disruption-drafts"):
+            from .disruption_language import interpret_event_message
+            if (route.endswith("/disruption-drafts") and body.get("expected_revision") is not None
+                    and body.get("expected_revision") != state["revision"]):
+                return _reply(409, {"status": "STALE_DRAFT",
+                    "error": "event changed after this report was reviewed; review the current state and try again",
+                    "revision": state["revision"]})
+            participant = member.get("participant") if member["role"] == "PARTICIPANT" else None
+            interpretation = interpret_event_message(state, body.get("message"),
+                state["revision"], participant=participant)
+            if route.endswith("/preview"):
+                return _reply(200, _plain(interpretation))
+            if member["role"] != "PARTICIPANT":
+                raise PermissionError("only an assigned participant can send a disruption report")
+            if interpretation.get("decision") != "DRAFT":
+                return _reply(200, _plain(interpretation))
+            draft_id = str(uuid4())
+            command = {"type": "submit_participant_report", "draft_id": draft_id,
+                "message": body["message"], "participant": member["participant"],
+                "target": interpretation["target"], "target_kind": interpretation["target_kind"],
+                "expected_revision": interpretation["based_on_revision"],
+                "disruption": interpretation["disruption"]}
+            result = _command(processor, event_id, request, command, actor_sub=claims["sub"])
+            if result.get("statusCode") < 300:
+                parsed = json.loads(result["body"])
+                parsed.update({"decision": "SUBMITTED", "draft": _plain(interpretation["disruption"]),
+                               "based_on_revision": state["revision"]})
+                result["body"] = json.dumps(parsed, separators=(",", ":"))
+            return result
+        elif route == "POST /events/{eventId}/members":
             if member["role"] != "COORDINATOR":
                 raise PermissionError("coordinator membership required")
+            number = body.get("whatsapp_number")
+            if number is not None and (not isinstance(number, str) or not WHATSAPP_E164.fullmatch(number)):
+                raise ValueError("whatsapp_number must be E.164 format, for example +15555550123")
             command = {"type": "assign_member", "subject": body["subject"],
                        "role": body["role"], "participant": body.get("participant")}
+            if "whatsapp_number" in body:
+                command["whatsapp_number"] = number
         elif route == "POST /events/{eventId}/disruptions":
             if member["role"] != "COORDINATOR":
                 raise PermissionError("coordinator membership required")
             command = {"type": "record_disruption", "disruption": _disruption(body["disruption"])}
+            if "expected_revision" in body:
+                command["expected_revision"] = body["expected_revision"]
         elif route == "POST /events/{eventId}/proposals":
             if member["role"] != "COORDINATOR":
                 raise PermissionError("coordinator membership required")
@@ -242,6 +291,16 @@ def handle(request, processor):
                 else:
                     command = {"type": "reject_proposal", "proposal_id": proposal_id,
                         "participant": member["participant"], "identity_mode": "COGNITO_AUTHENTICATED"}
+        elif route == "POST /events/{eventId}/whatsapp/drafts/{draftId}/confirm":
+            if member["role"] != "COORDINATOR":
+                raise PermissionError("coordinator membership required")
+            command = {"type": "confirm_whatsapp_draft",
+                       "draft_id": (request.get("pathParameters") or {}).get("draftId")}
+        elif route == "POST /events/{eventId}/whatsapp/drafts/{draftId}/reject":
+            if member["role"] != "COORDINATOR":
+                raise PermissionError("coordinator membership required")
+            command = {"type": "reject_whatsapp_draft",
+                       "draft_id": (request.get("pathParameters") or {}).get("draftId")}
         else:
             return _reply(404, {"error": "route not found"})
         return _command(processor, event_id, request, command, actor_sub=claims["sub"])
@@ -267,6 +326,11 @@ def _command(processor, event_id, request, command, success_status=200, actor_su
         return _reply(400, {"error": "Idempotency-Key header required (max 128 characters)"})
     if actor_sub is not None:
         command = {**command, "_authenticated_subject": actor_sub}
+    if command.get("type") == "assign_member" and command.get("whatsapp_number"):
+        existing = processor.repository.find_whatsapp(command["whatsapp_number"])
+        expected = (event_id, command["subject"], command["participant"])
+        if existing is not None and existing != expected:
+            return _reply(409, {"error": "WhatsApp number is already registered to another event participant"})
     try:
         result = processor.execute(event_id, command_id, command)
     except CommandError as exc:

@@ -11,6 +11,7 @@ dependencies = []
 [project.optional-dependencies]
 acceptance = ["playwright>=1.48,<2"]
 bedrock = ["boto3>=1.35,<2"]
+whatsapp = ["twilio==9.4.5"]
 
 [tool.setuptools]
 package-dir = {"" = "src", "benchmarks" = "benchmarks"}

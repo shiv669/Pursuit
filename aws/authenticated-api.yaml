@@ -20,6 +20,9 @@ Parameters:
   StateTableName:
     Type: String
     Default: pursuit-dev-state
+  TwilioSecretParameterName:
+    Type: String
+    Default: /pursuit/dev/twilio
   ExpiryStateMachineArn:
     Type: String
     Description: Exact ARN returned by describe-state-machine for the existing Pursuit expiry workflow.
@@ -106,6 +109,9 @@ Resources:
                 Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:ConditionCheckItem]
                 Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${StateTableName}'
               - Effect: Allow
+                Action: [ssm:GetParameter]
+                Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${TwilioSecretParameterName}'
+              - Effect: Allow
                 Action: [states:StartExecution]
                 Resource: !Ref ExpiryStateMachineArn
               - Effect: Allow
@@ -135,6 +141,9 @@ Resources:
           PURSUIT_COGNITO_ISSUER: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'
           PURSUIT_COGNITO_CLIENT_ID: !Ref UserPoolClient
           PURSUIT_EXPIRY_STATE_MACHINE_ARN: !Ref ExpiryStateMachineArn
+          PURSUIT_TWILIO_SECRET_PARAMETER: !Ref TwilioSecretParameterName
+          PURSUIT_TWILIO_WEBHOOK_URL: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/webhooks/twilio/whatsapp'
+          PURSUIT_PARTICIPANT_URL: !Sub '${AllowedOrigin}/participant.html'
   HttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
@@ -200,6 +209,24 @@ Resources:
       AuthorizerId: !Ref JwtAuthorizer
       AuthorizationScopes: [pursuit/write]
       Target: !Sub 'integrations/${LambdaIntegration}'
+  PreviewDisruptionDraft:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'POST /events/{eventId}/disruption-drafts/preview'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      AuthorizationScopes: [pursuit/write]
+      Target: !Sub 'integrations/${LambdaIntegration}'
+  SubmitDisruptionDraft:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'POST /events/{eventId}/disruption-drafts'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      AuthorizationScopes: [pursuit/write]
+      Target: !Sub 'integrations/${LambdaIntegration}'
   GenerateProposal:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -227,6 +254,40 @@ Resources:
       AuthorizerId: !Ref JwtAuthorizer
       AuthorizationScopes: [pursuit/write]
       Target: !Sub 'integrations/${LambdaIntegration}'
+  WhatsAppWebhook:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'POST /webhooks/twilio/whatsapp'
+      AuthorizationType: NONE
+      Target: !Sub 'integrations/${LambdaIntegration}'
+  ReadWhatsAppDrafts:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'GET /events/{eventId}/whatsapp/drafts'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      AuthorizationScopes: [pursuit/read]
+      Target: !Sub 'integrations/${LambdaIntegration}'
+  ConfirmWhatsAppDraft:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'POST /events/{eventId}/whatsapp/drafts/{draftId}/confirm'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      AuthorizationScopes: [pursuit/write]
+      Target: !Sub 'integrations/${LambdaIntegration}'
+  RejectWhatsAppDraft:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'POST /events/{eventId}/whatsapp/drafts/{draftId}/reject'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      AuthorizationScopes: [pursuit/write]
+      Target: !Sub 'integrations/${LambdaIntegration}'
   DefaultStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -246,6 +307,8 @@ Resources:
 Outputs:
   ApiEndpoint:
     Value: !GetAtt HttpApi.ApiEndpoint
+  TwilioWebhookUrl:
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/webhooks/twilio/whatsapp'
   UserPoolId:
     Value: !Ref UserPool
   PublicClientId:
