@@ -9,8 +9,11 @@ assert.match(view.failureMessage(409, {error: "proposal approval deadline has pa
 assert.match(view.failureMessage(403, {error: "this identity is not a member of the event"}), /not authorized/);
 assert.match(view.failureMessage(401, {}), /Sign in again/);
 assert.match(view.failureMessage(502, {}, "req-123"), /req-123/);
-assert.match(view.assumptionLabel("resource:photographer"), /Resource availability: photographer/);
-assert.match(view.assumptionLabel("custom:weather"), /Unknown supporting assumption/);
+assert.match(view.assumptionLabel("resource:photographer"), /Photographer availability/);
+assert.match(view.assumptionLabel("window:loading_dock"), /Loading dock time window/i);
+assert.match(view.assumptionLabel("custom:weather"), /Unknown supporting condition/);
+assert.match(view.searchSummary("SEARCH_EXHAUSTED"), /cannot say whether/);
+assert.match(view.searchSummary("INFEASIBLE"), /No workable replacement/);
 assert.equal(view.approvalSummary([{participant:"one"},{participant:"two"}], ["one"]).remaining, 1);
 assert.equal(view.expired(1000, 1000), true);
 assert.equal(view.expired(1001, 1000), false);

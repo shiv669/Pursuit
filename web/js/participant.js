@@ -6,6 +6,8 @@
   const logoutButton = document.querySelector("#logout");
   const loadButton = document.querySelector("#loadEvent");
   const eventInput = document.querySelector("#eventId");
+  const inviteFromLink = new URLSearchParams(location.hash.slice(1)).get("invite");
+  if (inviteFromLink) sessionStorage.setItem("pursuit.invite.token", inviteFromLink);
   const accepted = document.querySelector("#accepted");
   const proposals = document.querySelector("#proposals");
   let accessToken = null;
@@ -20,7 +22,7 @@
   const reviewButton = document.querySelector("#participantReview");
 
   const say = (message) => { status.textContent = message; };
-  const humanTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  const humanTime = (minutes) => { const hour=Math.floor(minutes/60); return `${hour%12||12}:${String(minutes%60).padStart(2,"0")} ${hour<12?"AM":"PM"}`; };
   function stopRefresh() { if (refreshTimer) clearInterval(refreshTimer); refreshTimer = null; }
   function startRefresh() {
     stopRefresh();
@@ -30,7 +32,9 @@
   function clearSession(message) {
     accessToken = null; accessExpiresAt = 0;
     stopRefresh(); loadedEvent = "";
+    document.querySelector(".participant-chat").hidden=true;
     textInput.disabled=true; reviewButton.disabled=true;
+    document.querySelector("#participantMessage").hidden = true;
     accepted.textContent="Sign in again to view your assigned event commitments.";
     proposals.textContent="Your event information is hidden until you sign in again.";
     sessionStorage.setItem("pursuit.event", eventInput.value.trim());
@@ -52,7 +56,7 @@
 
   function redirectUri() { return config?.redirectUris?.participant; }
 
-  async function signIn() {
+  async function signIn(createAccount = false) {
     const verifier = random(48);
     const state = random(24);
     const challenge = base64url(new Uint8Array(await crypto.subtle.digest(
@@ -60,7 +64,7 @@
     sessionStorage.setItem("pursuit.pkce.verifier", verifier);
     sessionStorage.setItem("pursuit.pkce.state", state);
     sessionStorage.setItem("pursuit.event", eventInput.value.trim());
-    const url = new URL("/oauth2/authorize", config.cognitoDomain);
+    const url = new URL(createAccount ? "/signup" : "/oauth2/authorize", config.cognitoDomain);
     url.search = new URLSearchParams({client_id: config.clientId, response_type: "code",
       redirect_uri: redirectUri(), scope: "openid email pursuit/read pursuit/write",
       state, code_challenge_method: "S256", code_challenge: challenge});
@@ -70,7 +74,7 @@
   async function completeSignIn() {
     const params = new URLSearchParams(location.search);
     const code = params.get("code");
-    if (!code) { say("Sign in with your participant account, then enter the event key from your coordinator."); return; }
+    if (!code) { say(invitationToken() ? "Sign in or create an account to accept your event invitation." : "Open an invitation link from your coordinator, then sign in."); return; }
     const suppliedState = params.get("state");
     const expectedState = sessionStorage.getItem("pursuit.pkce.state");
     const verifier = sessionStorage.getItem("pursuit.pkce.verifier");
@@ -94,8 +98,25 @@
     loginButton.hidden = true;
     logoutButton.hidden = false;
     loadButton.disabled = false;
-    say("Signed in. Event membership is checked by Pursuit for every request.");
+    const tokenValue=invitationToken();
+    if(tokenValue && eventInput.value){
+      try{
+        await api("/events/"+encodeURIComponent(eventInput.value)+"/invitations/accept",{
+          method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({token:tokenValue})});
+        sessionStorage.removeItem("pursuit.invite.token");
+        document.querySelector("#eventId").closest("label").hidden=true;
+        loadButton.hidden=true;
+        say("Invitation accepted. Loading your assigned commitment.");
+        await loadEvent();
+      }catch(error){
+        sessionStorage.removeItem("pursuit.invite.token");
+        document.querySelector("#eventId").closest("label").hidden=false;loadButton.hidden=false;
+        say("That invitation could not be accepted. Ask your coordinator for a new link. "+error.message);
+      }
+    }else say("Signed in. Open the invitation link from your coordinator to join an event.");
   }
+
+  function invitationToken(){return sessionStorage.getItem("pursuit.invite.token")||"";}
 
   async function api(path, options = {}) {
     if (!accessToken) throw new Error("Sign in before requesting event data.");
@@ -114,25 +135,27 @@
   }
 
   function render(state) {
+    document.querySelector(".participant-chat").hidden=false;
     if (pendingTextDraft && pendingTextDraft.revision !== state.revision) {
       pendingTextDraft=null;
       showParticipantDraft("The event changed after this report was reviewed. Review it again before sending.");
     }
     loadedRevision=state.revision;
+    document.querySelector("#participantMessage").hidden = false;
     textInput.disabled=false; reviewButton.disabled=false;
     accepted.replaceChildren();
-    const heading=document.createElement("h3"); heading.textContent=`Accepted plan · version ${state.accepted_plan?.version ?? "unknown"}`; accepted.append(heading);
+    const heading=document.createElement("h3"); heading.textContent="Your accepted commitment"; accepted.append(heading);
     const commitments=state.accepted_plan?.commitments || [];
     if (!commitments.length) { const empty=document.createElement("p"); empty.textContent="No current commitment is assigned to this account."; accepted.append(empty); }
     for (const item of commitments) {
       const row=document.createElement("p"); row.className="chat-line";
       const blocked=(state.blocked_commitments||[]).includes(item.commitment_id);
-      row.textContent=`${item.commitment_id} · ${humanTime(item.start)} · ${blocked ? "blocked pending recovery" : item.state}`;
+      row.textContent=`${view.humanize(item.commitment_id)} · ${humanTime(item.start)} · ${blocked ? "waiting for an approved change" : "agreed"}`;
       accepted.append(row);
     }
     for (const disruption of state.incoming_disruptions || []) {
       const row=document.createElement("p"); row.className="cause chat-observed";
-      row.textContent=`Observed change: ${view.assumptionLabel(disruption.assumption)} changed. Affected: ${(disruption.affected_commitments||[]).join(", ") || "not specified"}.`;
+      row.textContent=`A reported change affects ${(disruption.affected_commitments||[]).map(view.humanize).join(", ") || "your commitment"}.`;
       accepted.append(row);
     }
     proposals.replaceChildren();
@@ -142,13 +165,13 @@
     if (!ordered.length) proposals.textContent="No proposal currently requires a decision from you.";
     const renderProposal=(proposal,container)=>{
       const box=document.createElement("article"); box.className=`decision chat-message ${proposal===active ? "current" : "history"}`;
-      const h=document.createElement("h3"); h.textContent=proposal===active ? "A decision is needed" : `Earlier proposal · ${proposal.state}`; box.append(h);
-      if (proposal.expires_at_epoch) { const deadline=document.createElement("p"); deadline.textContent=`Decision deadline: ${new Date(proposal.expires_at_epoch*1000).toLocaleString()}`; box.append(deadline); }
-      for (const change of proposal.changes||[]) { const row=document.createElement("p"); row.className="chat-change"; row.textContent=`${change.commitment_id}: ${humanTime(change.before_start)} → ${humanTime(change.after_start)} · ${change.participant}`; box.append(row); }
+      const h=document.createElement("h3"); h.textContent=proposal===active ? "A change needs your decision" : `Earlier decision · ${proposal.state === "ACTIVATED" ? "now in effect" : proposal.state === "SUPERSEDED" ? "replaced by newer conditions" : proposal.state === "EXPIRED" ? "deadline passed" : "no longer current"}`; box.append(h);
+      if (proposal.expires_at_epoch && proposal===active) { const deadline=document.createElement("p"); deadline.textContent=`Please reply by ${new Date(proposal.expires_at_epoch*1000).toLocaleString()}.`; box.append(deadline); }
+      for (const change of proposal.changes||[]) { const row=document.createElement("p"); row.className="chat-change"; row.textContent=`${view.humanize(change.commitment_id)}: ${humanTime(change.before_start)} → ${humanTime(change.after_start)}`; box.append(row); }
       const requirement=(proposal.requirements||[])[0];
       if (requirement?.assumptions?.length) {
         const evidence=document.createElement("details"), summary=document.createElement("summary"); summary.textContent="Why this needs your decision";
-        const reason=document.createElement("p"); reason.className="cause"; reason.textContent="This approval depends on: "+requirement.assumptions.map(([name])=>view.assumptionLabel(name)).join("; ");
+        const reason=document.createElement("p"); reason.className="cause"; reason.textContent="The conditions behind your earlier yes include: "+requirement.assumptions.map(([name])=>view.assumptionLabel(name)).join("; ");
         evidence.append(summary,reason); box.append(evidence);
       }
       const valid=(state.valid_approvals?.[proposal.proposal_id]||[]).includes(requirement?.participant);
@@ -159,13 +182,13 @@
         const oldVersions=new Map(old?.assumptions||[]);
         const changed=(requirement?.assumptions||[]).filter(([name,version])=>oldVersions.has(name)&&oldVersions.get(name)!==version);
         const cause=document.createElement("p"); cause.className="cause chat-invalid";
-        cause.textContent=changed.length ? `Earlier approval needs reconsideration because ${changed.map(([name])=>`${view.assumptionLabel(name)} changed since that decision`).join(", ")}.` : `The earlier approval belonged to superseded proposal ${earlier.proposal_id}.`;
+        cause.textContent=changed.length ? `Your appointment time may be unchanged, but please confirm again because ${changed.map(([name])=>view.assumptionLabel(name)).join(" and ")} changed.` : "Your earlier yes was for a previous version. Please review the current change.";
         box.append(cause);
       }
       const earlierRequirement=earlier?.requirements?.find((item)=>item.participant===requirement?.participant);
       const sameApprovedContent=earlierRequirement && earlierRequirement.content_hash===requirement?.content_hash;
       const result=document.createElement("p"); result.className=valid ? "pending-tag chat-valid" : "cause chat-pending";
-      result.textContent=valid ? (earlier && sameApprovedContent ? "Your earlier approval was retained; its commitment and supporting conditions still match." : earlier ? "Your renewed approval is valid for this changed proposal." : "Your approval is valid for this proposal.") : proposal.state==="SUPERSEDED" ? "This proposal is outdated. Its approval cannot activate it." : proposal.state==="EXPIRED" ? "This proposal expired; it cannot be approved." : previouslyApproved ? "Your earlier decision is no longer valid for these changed conditions." : proposal.state==="REJECTED" ? "This proposal was declined." : "Your decision is still needed.";
+      result.textContent=valid ? (earlier && sameApprovedContent ? "Your earlier yes still counts. Nothing changed that affects your commitment." : earlier ? "Your renewed yes applies to this change." : "Your approval is recorded for this change.") : proposal.state==="SUPERSEDED" ? "This change has been replaced. Its approval cannot be used." : proposal.state==="EXPIRED" ? "The reply deadline passed. This change is no longer open." : previouslyApproved ? "Please review again; the conditions behind your earlier yes changed." : proposal.state==="REJECTED" ? "This change was declined." : "Please choose whether you can make this change.";
       box.append(result);
       if (proposal.state==="PROPOSED" && !valid) {
         const actions=document.createElement("div"); actions.className="decision-actions mobile-actions";
@@ -201,7 +224,7 @@
       const state = await api(`/events/${encodeURIComponent(eventId)}`);
       render(state);
       loadedEvent=eventId;
-      if (!silent) { const feed=document.querySelector(".participant-feed"); feed.scrollTop=feed.scrollHeight; say(`Event loaded at revision ${state.revision}. Only your assigned commitments are shown.`); }
+      if (!silent) { const feed=document.querySelector(".participant-feed"); feed.scrollTop=feed.scrollHeight; say("Your event is open. Only your assigned commitments are shown."); }
       startRefresh();
       return true;
     } catch (error) { say(error.message); return false; }
@@ -266,7 +289,10 @@
   function signOut() {
     accessToken = null; accessExpiresAt = 0;
     stopRefresh(); loadedEvent="";
+    document.querySelector(".participant-chat").hidden=true;
+    sessionStorage.removeItem("pursuit.invite.token");pendingTextDraft=null;draftPanel.replaceChildren();
     textInput.disabled=true; reviewButton.disabled=true;
+    document.querySelector("#participantMessage").hidden = true;
     loginButton.hidden = false;
     logoutButton.hidden = true;
     loadButton.disabled = true;
@@ -278,12 +304,14 @@
   }
 
   loginButton.addEventListener("click", () => signIn().catch((error) => say(error.message)));
+  document.querySelector("#signup").addEventListener("click",()=>signIn(true).catch((error)=>say(error.message)));
   logoutButton.addEventListener("click", signOut);
   loadButton.addEventListener("click", loadEvent);
   document.querySelector("#participantMessage").addEventListener("submit",previewParticipantReport);
   textInput.addEventListener("input",()=>{if(pendingTextDraft){pendingTextDraft=null;draftPanel.replaceChildren();}});
   document.addEventListener("visibilitychange",()=>{if(document.hidden) stopRefresh(); else if(accessToken&&loadedEvent) { loadEvent(true); startRefresh(); }});
   eventInput.value = new URLSearchParams(location.search).get("event") || "";
+  if(inviteFromLink){eventInput.closest("label").hidden=true;loadButton.hidden=true;}
   if (!validConfig) {
     loginButton.disabled = true;
     say("Authenticated mode is not configured. Add the private local auth-config.js from its example.");

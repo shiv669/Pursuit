@@ -74,12 +74,14 @@ def interpret_event_message(state: dict[str, Any], message: str, revision: int,
     if _DELAY.search(folded):
         if target_kind != "activity_window":
             return {"decision": "CLARIFY", "reason": "Name the activity whose arrival or start is delayed."}
-        delay = re.search(r"\b(\d{1,3})\s+minutes?\b", folded)
+        delay = re.search(r"\b(?:(\d{1,3})\s+minutes?|(?:(\d{1,2})\s+hours?|an hour|one hour))\b", folded)
         if delay:
             accepted = state["accepted_plan"].by_id().get(target)
-            if accepted is None or not 1 <= int(delay.group(1)) <= 720:
+            amount = (int(delay.group(1)) if delay.group(1) else
+                      int(delay.group(2)) * 60 if delay.group(2) else 60)
+            if accepted is None or not 1 <= amount <= 720:
                 return {"decision": "CLARIFY", "reason": "A delay needs a current accepted time and must be 1 to 720 minutes."}
-            actual_start = accepted.start + int(delay.group(1))
+            actual_start = accepted.start + amount
         elif len(values) == 1:
             actual_start = values[0]
         else:

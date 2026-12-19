@@ -5,8 +5,10 @@ from __future__ import annotations
 from dataclasses import asdict, is_dataclass, replace
 from enum import Enum
 import json
+import hashlib
 import os
 import re
+import secrets
 import time
 from uuid import uuid4
 
@@ -18,8 +20,6 @@ from .repository import decode
 
 EVENT_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 WHATSAPP_E164 = re.compile(r"^\+[1-9][0-9]{7,14}$")
-COORDINATOR_GROUP = "pursuit-coordinators"
-PARTICIPANT_GROUP = "pursuit-participants"
 
 
 def _plain(value):
@@ -61,13 +61,6 @@ def _claims(request):
     raw_scopes = auth.get("scopes", "")
     scopes = set(raw_scopes.split() if isinstance(raw_scopes, str) else raw_scopes)
     return claims, scopes
-
-
-def _groups(claims):
-    value = claims.get("cognito:groups", ())
-    if isinstance(value, str):
-        return set(value.strip("[]").replace('"', "").replace("'", "").split(","))
-    return set(value or ())
 
 
 def _body(request):
@@ -120,14 +113,6 @@ def _membership(state, subject):
     return membership
 
 
-def _check_role_group(membership, claims):
-    groups = _groups(claims)
-    role = membership.get("role")
-    expected = COORDINATOR_GROUP if role == "COORDINATOR" else PARTICIPANT_GROUP
-    if role not in ("COORDINATOR", "PARTICIPANT") or expected not in groups:
-        raise PermissionError("current Cognito group does not authorize this event role")
-
-
 def _participant_view(state, participant):
     owners = {key for key, value in state["participants"].items() if value == participant}
     event = state["event"]
@@ -172,11 +157,11 @@ def handle(request, processor):
         method = request.get("requestContext", {}).get("http", {}).get("method", "")
         path = request.get("rawPath", "")
         if path == "/events" and method == "POST":
-            if "pursuit/write" not in scopes or COORDINATOR_GROUP not in _groups(claims):
-                raise PermissionError("event creation requires coordinator authorization")
+            if "pursuit/write" not in scopes:
+                raise PermissionError("pursuit/write scope required")
             body = _body(request)
-            event_id = body.get("event_id", "")
-            if not EVENT_ID.fullmatch(event_id):
+            event_id = body.get("event_id") or f"event-{secrets.token_urlsafe(18)}"
+            if not isinstance(event_id, str) or not EVENT_ID.fullmatch(event_id):
                 raise ValueError("event_id must contain 1 to 80 letters, digits, underscores, or hyphens")
             command = {"type": "create_event", "event": _event(body["event"]),
                        "participants": body["participants"],
@@ -187,21 +172,56 @@ def handle(request, processor):
         event_id = params.get("eventId")
         if not event_id or not EVENT_ID.fullmatch(event_id):
             raise ValueError("valid eventId path parameter required")
+        route = request.get("routeKey", "")
+        if route == "POST /events/{eventId}/invitations/accept":
+            if "pursuit/write" not in scopes:
+                raise PermissionError("pursuit/write scope required")
+            token = _body(request).get("token")
+            if not isinstance(token, str) or not 32 <= len(token) <= 128:
+                raise ValueError("invitation link is invalid")
+            digest = hashlib.sha256(token.encode("ascii", errors="strict")).hexdigest()
+            return _command(processor,event_id,request,{"type":"redeem_invitation",
+                "token_digest":digest},actor_sub=claims["sub"])
         if method == "GET" and path == f"/events/{event_id}":
             if "pursuit/read" not in scopes:
                 raise PermissionError("pursuit/read scope required")
             state = processor.read(event_id)
             member = _membership(state, claims["sub"])
-            _check_role_group(member, claims)
             view = state if member["role"] == "COORDINATOR" else _participant_view(state, member["participant"])
             return _reply(200, _plain(view))
+
+        if route == "POST /events/{eventId}/invitations":
+            if "pursuit/write" not in scopes:
+                raise PermissionError("pursuit/write scope required")
+            state = processor.read(event_id)
+            member = _membership(state, claims["sub"])
+            if member.get("role") != "COORDINATOR":
+                raise PermissionError("coordinator membership required")
+            body = _body(request)
+            participant = body.get("participant")
+            if not isinstance(participant, str) or participant not in set(state["participants"].values()):
+                raise ValueError("choose a participant assigned to this event")
+            origin = os.environ.get("PURSUIT_FRONTEND_ORIGIN", "").rstrip("/")
+            if not re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?", origin):
+                raise RuntimeError("a trusted HTTPS frontend origin is required to create invitations")
+            ttl = body.get("expires_in_seconds", 86400)
+            if isinstance(ttl, bool) or not isinstance(ttl, int) or not 300 <= ttl <= 604800:
+                raise ValueError("invitation validity must be between five minutes and seven days")
+            token = secrets.token_urlsafe(32)
+            result = _command(processor,event_id,request,{"type":"issue_invitation",
+                "participant":participant,"token_digest":hashlib.sha256(token.encode("ascii")).hexdigest(),
+                "expires_at_epoch":int(time.time())+ttl},actor_sub=claims["sub"])
+            if result.get("statusCode", 500) < 300:
+                data = json.loads(result["body"])
+                data["invitation_url"] = f"{origin}/participant.html?event={event_id}#invite={token}"
+                return _reply(result["statusCode"], data)
+            return result
 
         if method == "GET" and path == f"/events/{event_id}/whatsapp/drafts":
             if "pursuit/read" not in scopes:
                 raise PermissionError("pursuit/read scope required")
             state = processor.read(event_id)
             member = _membership(state, claims["sub"])
-            _check_role_group(member, claims)
             if member["role"] != "COORDINATOR":
                 raise PermissionError("coordinator membership required")
             return _reply(200, {"event_id": event_id, "revision": state["revision"],
@@ -211,9 +231,7 @@ def handle(request, processor):
             raise PermissionError("pursuit/write scope required")
         state = processor.read(event_id)
         member = _membership(state, claims["sub"])
-        _check_role_group(member, claims)
         body = _body(request)
-        route = request.get("routeKey", "")
         if route in ("POST /events/{eventId}/disruption-drafts/preview",
                      "POST /events/{eventId}/disruption-drafts"):
             from .disruption_language import interpret_event_message
@@ -247,6 +265,8 @@ def handle(request, processor):
         elif route == "POST /events/{eventId}/members":
             if member["role"] != "COORDINATOR":
                 raise PermissionError("coordinator membership required")
+            if body.get("role") != "PARTICIPANT":
+                raise PermissionError("event coordinators cannot grant coordinator access to another identity")
             number = body.get("whatsapp_number")
             if number is not None and (not isinstance(number, str) or not WHATSAPP_E164.fullmatch(number)):
                 raise ValueError("whatsapp_number must be E.164 format, for example +15555550123")

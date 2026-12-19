@@ -2,57 +2,35 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Pursuit recovers connected commitments when event conditions change, while keeping unaffected agreements intact.">
-  <title>Pursuit — recover the commitments that still work</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Pursuit helps people recover shared plans when circumstances change, while keeping valid approvals intact.">
+  <meta name="theme-color" content="#f7f6f2">
+  <title>Pursuit | Keep the agreement clear</title>
   <link rel="stylesheet" href="/css/public.css">
+  <link rel="stylesheet" href="/css/landing.css">
 </head>
-<body>
+<body class="landing">
   <header class="site-head">
-    <a class="brand" href="/" aria-label="Pursuit home">PURSUIT <span>COMMITMENT RECOVERY</span></a>
+    <a class="brand" href="/" aria-label="Pursuit home">Pursuit</a>
     <nav aria-label="Main navigation">
-      <a href="/recorded-demo.html">Explore the recovery</a>
-      <a href="/coordinator.html">Coordinator sign in</a>
-      <a href="/participant.html">Participant sign in</a>
-      <a href="https://github.com/shiv669/Pursuit" rel="noopener">Source on GitHub</a>
+      <a href="/recorded-demo.html">See a recorded recovery</a>
+      <a href="https://github.com/shiv669/Pursuit" rel="noopener">Source</a>
     </nav>
   </header>
-  <main>
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow">LIVE AWS PRODUCT · WINTER EVENT COMMITMENT RECOVERY</p>
-        <h1>When plans change, preserve the commitments that still hold.</h1>
-        <p>A late shuttle can shift portraits and the ceremony. Pursuit traces the affected dependencies, asks the right people to reconsider, and protects agreements whose supporting assumptions remain valid.</p>
-        <p class="architecture">The deployed product uses Cognito, API Gateway, Lambda, DynamoDB and Step Functions. Amplify serves this site.</p>
-        <div class="hero-actions"><a class="primary" href="/coordinator.html">Open the live AWS product <span aria-hidden="true">→</span></a><a class="secondary" href="/recorded-demo.html">Explore recorded recovery</a><a class="secondary" href="/participant.html">Participant sign in</a></div>
-        <p class="provenance">The replay below uses synthetic event data and stored engine output, so its decisions can be inspected without signing in. Its controls browse that recording; live operations happen in the authenticated product.</p>
+  <main class="landing-main">
+    <section class="landing-copy" aria-labelledby="welcome-title">
+      <p class="eyebrow">Plans change. Agreements still matter.</p>
+      <h1 id="welcome-title">Keep everyone on the same page.</h1>
+      <p>Tell Pursuit what changed. It checks a possible new plan, then shows who still needs to agree.</p>
+      <p class="landing-rule">An unchanged appointment can still need a new yes when the reason behind it has changed.</p>
+      <div class="entry-actions">
+        <a class="entry-link primary" href="/coordinator.html">I'm coordinating an event</a>
+        <a class="entry-link secondary" href="/participant.html">I'm participating in an event</a>
       </div>
-      <aside class="principle" aria-label="Pursuit's approval rule">
-        <span class="eyebrow">THE DIFFERENCE</span>
-        <h2>An unchanged time can still need a new yes.</h2>
-        <p>If the supporting assumption changes, the approval may no longer apply. If it stays intact, Pursuit can preserve that decision.</p>
-        <a href="/recorded-demo.html#approval-change">See the approval change</a>
-      </aside>
+      <a class="demo-link" href="/recorded-demo.html">Explore the recorded recovery without signing in <span aria-hidden="true">→</span></a>
+      <p class="landing-note">The coordinator and participant pages use the live authenticated AWS service. The public demonstration replays a recorded run with synthetic event details.</p>
     </section>
-
-    <section class="plan-section" id="accepted-plan" aria-labelledby="plan-title">
-      <div class="section-heading"><div><p class="eyebrow">RECORDED SYNTHETIC EXAMPLE</p><h2 id="plan-title">Accepted plan beside its recovery</h2></div><span id="evidence-state" role="status">Loading recorded plan…</span></div>
-      <div class="plan-grid">
-        <section class="plan" aria-labelledby="before-title"><h3 id="before-title">Accepted at first</h3><p>The commitments before disruption.</p><div id="before-timeline" class="timeline" aria-live="polite"></div></section>
-        <section class="plan proposed-plan" aria-labelledby="after-title"><h3 id="after-title">After recovery</h3><p>Only commitments the engine changed are highlighted.</p><div id="after-timeline" class="timeline" aria-live="polite"></div></section>
-      </div>
-      <div class="human-result"><span class="status-mark" aria-hidden="true">✓</span><p id="approval-summary">Loading the recorded approval decisions…</p><a href="/recorded-demo.html">Follow every decision</a></div>
-    </section>
-
-    <section class="proof-strip" aria-label="Evidence types">
-      <div><b>Recorded engine run</b><span>Synthetic input, generated by the production command processor</span></div>
-      <div><b>Live authenticated product</b><span>Coordinators and participants use separate Cognito sessions against shared AWS state</span></div>
-      <div><b>Measured comparison</b><span>Synthetic approval-request benchmark, not real-wedding timing</span></div>
-    </section>
-    <footer><span>Pursuit · deterministic commitment recovery</span><span><a href="/recorded-demo.html">Recorded evidence</a> · <a href="/coordinator.html">Coordinator</a> · <a href="/participant.html">Participant</a></span></footer>
   </main>
-  <script src="/js/judge-state.js" defer></script>
   <script src="/js/http.js" defer></script>
-  <script src="/js/home.js" defer></script>
 </body>
 </html>

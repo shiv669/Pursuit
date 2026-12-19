@@ -52,10 +52,10 @@ $checks = @{
     '/'='text/html'; '/index.html'='text/html';
     '/coordinator.html'='text/html'; '/participant.html'='text/html';
     '/recorded-demo.html'='text/html';
-    '/css/style.css'='text/css'; '/css/public.css'='text/css'; '/css/recorded.css'='text/css';
+    '/css/style.css'='text/css'; '/css/public.css'='text/css'; '/css/recorded.css'='text/css'; '/css/chat.css'='text/css'; '/css/landing.css'='text/css';
     '/js/presentation.js'='javascript'; '/js/http.js'='javascript'; '/js/judge-state.js'='javascript';
     '/js/home.js'='javascript'; '/js/recorded-demo.js'='javascript'; '/judge-evidence.json'='application/json';
-    '/js/coordinator.js'='javascript'; '/js/participant.js'='javascript';
+    '/js/coordinator.js'='javascript'; '/js/event_setup.js'='javascript'; '/js/participant.js'='javascript';
     '/auth-config.js'='javascript'
 }
 $archive = [System.IO.Compression.ZipFile]::OpenRead($ArchivePath)

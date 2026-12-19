@@ -41,7 +41,7 @@ Resources:
           RequireSymbols: true
           RequireUppercase: true
       AdminCreateUserConfig:
-        AllowAdminCreateUserOnly: true
+        AllowAdminCreateUserOnly: false
   CoordinatorGroup:
     Type: AWS::Cognito::UserPoolGroup
     Properties:
@@ -144,6 +144,7 @@ Resources:
           PURSUIT_TWILIO_SECRET_PARAMETER: !Ref TwilioSecretParameterName
           PURSUIT_TWILIO_WEBHOOK_URL: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/webhooks/twilio/whatsapp'
           PURSUIT_PARTICIPANT_URL: !Sub '${AllowedOrigin}/participant.html'
+          PURSUIT_FRONTEND_ORIGIN: !Ref AllowedOrigin
   HttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
@@ -196,6 +197,24 @@ Resources:
     Properties:
       ApiId: !Ref HttpApi
       RouteKey: 'POST /events/{eventId}/members'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      AuthorizationScopes: [pursuit/write]
+      Target: !Sub 'integrations/${LambdaIntegration}'
+  IssueInvitation:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'POST /events/{eventId}/invitations'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      AuthorizationScopes: [pursuit/write]
+      Target: !Sub 'integrations/${LambdaIntegration}'
+  AcceptInvitation:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'POST /events/{eventId}/invitations/accept'
       AuthorizationType: JWT
       AuthorizerId: !Ref JwtAuthorizer
       AuthorizationScopes: [pursuit/write]

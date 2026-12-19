@@ -22,9 +22,9 @@ class FrontendPackageTests(unittest.TestCase):
             if name == "index.html":
                 content = '<link rel="stylesheet" href="/css/public.css"><a href="/recorded-demo.html">Demo</a><a href="/coordinator.html">Coordinator</a><a href="/participant.html">Participant</a><script src="/js/judge-state.js"></script><script src="/js/http.js"></script><script src="/js/home.js"></script>'
             if name == "coordinator.html":
-                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/http.js"></script><script src="/js/presentation.js"></script><script src="/js/coordinator.js"></script>'
+                content = '<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/chat.css"><script src="/auth-config.js"></script><script src="/js/http.js"></script><script src="/js/presentation.js"></script><script src="/js/event_setup.js"></script><script src="/js/coordinator.js"></script>'
             if name == "participant.html":
-                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/http.js"></script><script src="/js/presentation.js"></script><script src="/js/participant.js"></script>'
+                content = '<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/chat.css"><script src="/auth-config.js"></script><script src="/js/http.js"></script><script src="/js/presentation.js"></script><script src="/js/participant.js"></script>'
             if name == "recorded-demo.html":
                 content = '<link rel="stylesheet" href="/css/recorded.css"><a href="/#accepted-plan">Home</a><script src="/js/judge-state.js"></script><script src="/js/http.js"></script><script src="/js/recorded-demo.js"></script>'
             path.write_text(content, encoding="utf-8")

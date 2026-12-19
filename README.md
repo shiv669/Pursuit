@@ -8,7 +8,7 @@ At a winter wedding, a late shuttle can move dependent activities while catering
 
 **Explore the product:** [Live AWS application](https://main.d3gakev12sg9xo.amplifyapp.com/coordinator.html) · [Recorded recovery demonstration](https://main.d3gakev12sg9xo.amplifyapp.com/recorded-demo.html) · [Participant view](https://main.d3gakev12sg9xo.amplifyapp.com/participant.html) · [Source repository](https://github.com/shiv669/Pursuit).
 
-**Verified evidence:** the current local suite passes **32 Python tests**, and a seeded differential suite matched an independent exhaustive oracle on **28/28 small cases**. A live authenticated AWS run passed **58/58 assertions across 24 stages with three Cognito identities**. In one computed synthetic 20-participant comparison, dependency-scoped approval requested 1 additional approval (whole-plan requested 20; content-only requested 0 but retained 1 stale approval). The 95% figure applies only to additional requests in that case. Zero-impact cases show no advantage; when all participants are affected, all must reconsider.
+**Verified evidence:** the local suite passed **62 Python tests** during the Phase 29 implementation; the seeded differential suite matched an independent exhaustive oracle on **28/28 small cases**. A historical live authenticated AWS run passed **58/58 assertions across 24 stages with three Cognito identities**. In one computed synthetic 20-participant comparison, dependency-scoped approval requested 1 additional approval (whole-plan requested 20; content-only requested 0 but retained 1 stale approval). The 95% figure applies only to additional requests in that case. Zero-impact cases show no advantage; when all participants are affected, all must reconsider.
 
 **The central question:** when someone says yes, what exactly did they agree to? The winter wedding is the tested application, not a claim that Pursuit is a finished universal coordination platform.
 
@@ -21,7 +21,7 @@ Evidence and recording materials: [sanitized live result](docs/evidence/live-acc
 - [Authenticated coordinator](https://main.d3gakev12sg9xo.amplifyapp.com/coordinator.html)
 - [Authenticated participant](https://main.d3gakev12sg9xo.amplifyapp.com/participant.html)
 
-The coordinator and participant pages require Cognito accounts. The recorded replay is static and isolated from production events and identities. Its controls browse stored output generated earlier by the production command processor; they do not invoke AWS.
+The deployed Cognito pool currently remains administrator-provisioned. This branch adds email-verified self-signup configuration, event-scoped participant invitations, and conversational event creation, but these changes are not live until the reviewed CloudFormation/API/frontend update is deployed. The recorded replay is static and isolated from production events and identities. Its controls browse stored output generated earlier by the production command processor; they do not invoke AWS.
 
 The public `/` route and `/recorded-demo.html` are static Amplify pages. `/coordinator.html` and `/participant.html` are authenticated production pages. Locally, `/judge.html` is the guided simulated engine demo, while `/` opens the local control room backed by the local command server. Public static pages never call that server's `/api/state` or `/api/action` routes.
 
