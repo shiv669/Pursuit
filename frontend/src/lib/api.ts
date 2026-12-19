@@ -31,6 +31,7 @@ export const api = {
   read: (eventId: string, token: string) => request<EventState>(`/events/${encodeURIComponent(eventId)}`, token),
   create: (event: unknown, participants: Record<string,string>, token: string) => request<{ event_id: string }>("/events", token, post({ event, participants })),
   invite: (eventId: string, participant: string, token: string) => request<{ invitation_url: string }>(`/events/${encodeURIComponent(eventId)}/invitations`, token, post({ participant, expires_in_seconds: 86400 })),
+  assignMember: (eventId: string, subject: string, participant: string, whatsappNumber: string, token: string) => request(`/events/${encodeURIComponent(eventId)}/members`, token, post({ subject, role: "PARTICIPANT", participant, ...(whatsappNumber ? { whatsapp_number: whatsappNumber } : {}) })),
   acceptInvite: (eventId: string, tokenValue: string, token: string) => request(`/events/${encodeURIComponent(eventId)}/invitations/accept`, token, post({ token: tokenValue })),
   preview: (eventId: string, message: string, token: string) => request<{ decision: string; certainty?: string; reason?: string; target?: string; disruption?: Disruption; based_on_revision?: number }>(`/events/${encodeURIComponent(eventId)}/disruption-drafts/preview`, token, post({ message })),
   sendReport: (eventId: string, message: string, revision: number, token: string) => request<{ decision: string; status?: string }>(`/events/${encodeURIComponent(eventId)}/disruption-drafts`, token, post({ message, expected_revision: revision })),

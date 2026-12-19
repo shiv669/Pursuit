@@ -37,7 +37,7 @@ def main():
     threading.Thread(target=server.serve_forever,daemon=True).start()
     base=f'http://127.0.0.1:{server.server_port}'; AUTH['redirectUris']={'coordinator':'https://app.fixture.test/coordinator.html','participant':'https://app.fixture.test/participant.html'}; AUTH['logoutUris']=AUTH['redirectUris']
     calls=[]; api_responses=[]; page_errors=[]
-    def open_page(browser,role,state=None,event=True,width=390):
+    def open_page(browser,role,state=None,event=True,width=390,legacy=False,event_key=None):
         context=browser.new_context(viewport={'width':width,'height':844})
         page=context.new_page();page.set_default_timeout(4000);page.on('pageerror',lambda exc:page_errors.append(f'{role}/{width}: {exc}\n{exc.stack}'))
         page.route('**/auth-config.js',lambda r:r.fulfill(status=200,content_type='application/javascript',body='window.PURSUIT_AUTH_CONFIG='+json.dumps(AUTH)+';'))
@@ -54,18 +54,26 @@ def main():
             elif path.endswith('/disruption-drafts') and method=='POST': calls.append((method,path,request.post_data_json));data={'decision':'SUBMITTED','status':'PENDING'}
             elif path.endswith('/decision') and method=='POST': calls.append((method,path,request.post_data_json));data={'status':'APPROVED'}
             elif path.endswith('/activate') and method=='POST': calls.append((method,path,request.post_data_json));data={'status':'ACTIVATED'}
+            elif path.endswith('/members') and method=='POST': calls.append((method,path,request.post_data_json));data={'status':'MEMBER_ADDED'}
             elif path.endswith('/whatsapp/drafts'): data={'drafts':[]}
             elif path.endswith('/events/fixture-created'): data={'event_id':'fixture-created','revision':1,'event':{'name':'Winter wedding','activities':[],'resource_windows':[]},'participants':{},'accepted_plan':{'commitments':[]},'incoming_disruptions':[],'proposals':[],'valid_approvals':{}}
-            elif method=='GET' and path.endswith('/events/fixture') and state is not None: data=state
+            elif method=='GET' and '/events/' in path:
+                if path.endswith('/events/fixture') and state is not None: calls.append((method,path,None));data=state
+                else: return route.fulfill(status=403,content_type='application/json',body=json.dumps({'error':'Access denied'}))
             elif method=='OPTIONS': return route.fulfill(status=200)
             else: calls.append((method,path,request.post_data_json if method=='POST' else None));data={}
             if path.endswith('/disruption-drafts/preview'):
                 api_responses.append((path,copy.deepcopy(data)))
             return route.fulfill(status=200,content_type='application/json',body=json.dumps(data))
         page.route('https://pursuit.fixture.test/**',api)
-        prefix='coordinator' if role=='coordinator' else 'participant';event_id='fixture' if event else ''
-        page.add_init_script(f"sessionStorage.setItem('pursuit.{prefix}.state','fixture-state');sessionStorage.setItem('pursuit.{prefix}.verifier','fixture-verifier');sessionStorage.setItem('pursuit.{prefix}.event','{event_id}');")
-        suffix=f'?code=fixture&state=fixture-state&event={event_id}'+('#invite=opaque-fixture' if role=='participant' and event else '')
+        prefix='coordinator' if role=='coordinator' else 'participant';event_id=event_key if event_key is not None else ('fixture' if event else '')
+        if legacy and role=='coordinator':
+            page.add_init_script(f"sessionStorage.setItem('pursuit.coord.state','fixture-state');sessionStorage.setItem('pursuit.coord.verifier','fixture-verifier');localStorage.setItem('pursuit.coord.lastEvent','{event_id}');")
+        elif legacy:
+            page.add_init_script(f"sessionStorage.setItem('pursuit.pkce.state','fixture-state');sessionStorage.setItem('pursuit.pkce.verifier','fixture-verifier');sessionStorage.setItem('pursuit.event','{event_id}');")
+        else:
+            page.add_init_script(f"sessionStorage.setItem('pursuit.{prefix}.state','fixture-state');sessionStorage.setItem('pursuit.{prefix}.verifier','fixture-verifier');sessionStorage.setItem('pursuit.{prefix}.event','{event_id}');")
+        suffix='?code=fixture&state=fixture-state'+(f'&event={event_id}' if event and not legacy else '')+('#invite=opaque-fixture' if role=='participant' and event and not legacy else '')
         page.goto(f'{base}/{role}.html{suffix}',wait_until='domcontentloaded')
         page.wait_for_timeout(700)
         return context,page
@@ -77,6 +85,7 @@ def main():
           ctx,page=open_page(browser,'coordinator',None,False,width)
           assert_fit(page,width)
           assert page.locator('textarea[aria-label="Write to Pursuit"]').count()==1, {'body':page.locator('body').inner_text(),'errors':page_errors,'url':page.url}
+          page.get_by_role('button',name='Create a new event').click()
           page.locator('textarea[aria-label="Write to Pursuit"]').fill('Winter wedding')
           page.get_by_role('button',name='Send message').click()
           page.get_by_text('What is the first commitment?',exact=False).wait_for()
@@ -136,9 +145,33 @@ def main():
           ctx,page=open_page(browser,'coordinator',changed,True,width)
           assert page.get_by_role('button',name='Find a workable schedule').count()==1
           ctx.close()
+        for role,prior in (('coordinator',copy.deepcopy(STATES['propose_second'])),('participant',participant_state(STATES['propose_second'],'photographer'))):
+          ctx,page=open_page(browser,role,prior,True,390,legacy=True)
+          page.get_by_text('Current schedule').wait_for()
+          assert any(c[0]=='GET' and c[1].endswith('/events/fixture') for c in calls)
+          page.get_by_role('button',name='Settings').click()
+          page.get_by_text('Open another event').wait_for()
+          page.screenshot(path=str(OUT/f'settings-{role}-390.png'),full_page=True)
+          if role=='coordinator':
+            page.get_by_text('Advanced membership controls').click()
+            page.locator('#member-subject').fill('fixture-subject')
+            page.locator('#member-label').select_option(label='Photographer')
+            page.get_by_role('button',name='Grant event access').click()
+            assert any(c[1].endswith('/members') and c[2]=={'subject':'fixture-subject','role':'PARTICIPANT','participant':'photographer'} for c in calls)
+            page.get_by_role('button',name='Start a new event').click()
+            page.get_by_text('What should we call your event?').wait_for()
+          ctx.close()
+        for role,prior in (('coordinator',copy.deepcopy(STATES['propose_second'])),('participant',participant_state(STATES['propose_second'],'photographer'))):
+          ctx,page=open_page(browser,role,prior,False,390)
+          page.locator('#event-code').fill('fixture')
+          page.get_by_role('button',name='Open event').click()
+          page.get_by_text('Current schedule').wait_for()
+          ctx.close()
+        ctx,page=open_page(browser,'participant',None,True,390,event_key='not-yours')
+        assert 'do not have access' in page.locator('.message p[role="alert"]').inner_text().lower()
+        ctx.close()
         assert not page_errors,'\n'.join(page_errors)
         browser.close()
     finally: server.shutdown()
     print(json.dumps({'result':'PASS','execution':'local browser; OAuth and API responses intercepted; event snapshots from recorded production-engine evidence','screenshots':str(OUT),'widths':[360,390,1440],'api_calls':len(calls),'page_errors':page_errors},indent=2))
 if __name__=='__main__': main()
-

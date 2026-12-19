@@ -20,9 +20,11 @@ export async function finishAuth(role: Role): Promise<{ accessToken: string; exp
   const params = new URLSearchParams(location.search); const code = params.get("code");
   if (!code) return null;
   const config = getConfig(role); if (!config) throw new Error("Sign-in is not configured for this site.");
-  const suppliedState = params.get("state"), expectedState = sessionStorage.getItem(key(role,"state")), verifier = sessionStorage.getItem(key(role,"verifier"));
+  const legacy = role === "coordinator" ? { state: "pursuit.coord.state", verifier: "pursuit.coord.verifier" } : { state: "pursuit.pkce.state", verifier: "pursuit.pkce.verifier" };
+  const suppliedState = params.get("state"), expectedState = sessionStorage.getItem(key(role,"state")) || sessionStorage.getItem(legacy.state), verifier = sessionStorage.getItem(key(role,"verifier")) || sessionStorage.getItem(legacy.verifier);
   if (!expectedState || suppliedState !== expectedState || !verifier) throw new Error("Sign-in could not be verified. Start again from the Pursuit sign-in page.");
   sessionStorage.removeItem(key(role,"state")); sessionStorage.removeItem(key(role,"verifier"));
+  sessionStorage.removeItem(legacy.state); sessionStorage.removeItem(legacy.verifier);
   history.replaceState(null, "", location.pathname + location.hash);
   const response = await fetch(new URL("/oauth2/token", config.cognitoDomain), { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "authorization_code", client_id: config.clientId, code, redirect_uri: config.redirectUris[role], code_verifier: verifier }) });
   if (!response.ok) throw new Error(`Cognito sign-in could not be completed (${response.status}).`);
@@ -30,8 +32,19 @@ export async function finishAuth(role: Role): Promise<{ accessToken: string; exp
   if (!data.access_token) throw new Error("Cognito did not return an access token.");
   return { accessToken: data.access_token, expiresAt: Date.now() + Math.max(0, Number(data.expires_in || 0) - 30) * 1000 };
 }
-export function storedEvent(role: Role) { return sessionStorage.getItem(key(role,"event")) || localStorage.getItem(key(role,"last-event")) || ""; }
-export function setStoredEvent(role: Role, eventId: string) { sessionStorage.setItem(key(role,"event"), eventId); localStorage.setItem(key(role,"last-event"), eventId); }
+export function storedEvent(role: Role) {
+  const legacySession = role === "coordinator" ? sessionStorage.getItem("pursuit.coord.event") : sessionStorage.getItem("pursuit.event");
+  const legacyLocal = role === "coordinator" ? localStorage.getItem("pursuit.coord.lastEvent") : "";
+  const event = sessionStorage.getItem(key(role,"event")) || localStorage.getItem(key(role,"last-event")) || legacySession || legacyLocal || "";
+  if (event) setStoredEvent(role, event);
+  return event;
+}
+export function setStoredEvent(role: Role, eventId: string) {
+  sessionStorage.setItem(key(role,"event"), eventId);
+  localStorage.setItem(key(role,"last-event"), eventId);
+  if (role === "coordinator") localStorage.setItem("pursuit.coord.lastEvent", eventId);
+  else sessionStorage.setItem("pursuit.event", eventId);
+}
 export function invitationFromUrl() { return new URLSearchParams(location.hash.slice(1)).get("invite") || sessionStorage.getItem("pursuit.invite.token") || ""; }
 export function clearInvitation() { sessionStorage.removeItem("pursuit.invite.token"); }
 // eslint-disable-next-line @next/next/no-location-assign-relative-destination
