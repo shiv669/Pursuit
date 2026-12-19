@@ -1,5 +1,5 @@
 ﻿from __future__ import annotations
-import copy, json, os, threading
+import base64, copy, json, os, threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,6 +25,28 @@ def display_time(minutes):
     hour=(minutes//60)%12 or 12
     return f'{hour}:{minutes%60:02d} {"PM" if minutes%1440>=720 else "AM"}'
 
+def reported_winter_snapshot():
+    """Sanitized state matching the three commitments reported from live AWS."""
+    state=copy.deepcopy(ACTIVE)
+    owners={'arrival':'Rahul','photos':'Maya','ceremony':'Priya'}
+    starts={'arrival':935,'photos':955,'ceremony':990}
+    state['accepted_plan']['commitments']=[
+        {**item,'start':starts[item['commitment_id']], 'participant':owners[item['commitment_id']]}
+        for item in state['accepted_plan']['commitments'] if item['commitment_id'] in owners
+    ]
+    state['event']['activities']=[
+        item for item in state['event']['activities'] if item['name'] in owners
+    ]
+    state['participants']=owners
+    # The old condition/version heuristic treated an assumption absent from
+    # proposal requirements as new, even though the persisted plan is unblocked.
+    state['incoming_disruptions'].append({
+        'disruption_id':'reported-winter-condition','assumption':'weather:photography',
+        'version':1,'affected_commitments':['photos'],'window_updates':[],
+        'resource_windows':None,'commitment_id':None,
+    })
+    return state
+
 def assert_fit(page,width):
     values=page.evaluate("""() => ({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,header:document.querySelector('.conversation-header')?.getBoundingClientRect().toJSON(),actions:document.querySelector('.header-actions')?.getBoundingClientRect().toJSON(),composer:document.querySelector('.composer-wrap')?.getBoundingClientRect().toJSON(),input:document.querySelector('.composer textarea')?.getBoundingClientRect().toJSON()})""")
     assert values['scrollWidth']<=width,values
@@ -37,11 +59,13 @@ def main():
     threading.Thread(target=server.serve_forever,daemon=True).start()
     base=f'http://127.0.0.1:{server.server_port}'; AUTH['redirectUris']={'coordinator':'https://app.fixture.test/coordinator.html','participant':'https://app.fixture.test/participant.html'}; AUTH['logoutUris']=AUTH['redirectUris']
     calls=[]; api_responses=[]; page_errors=[]
-    def open_page(browser,role,state=None,event=True,width=390,legacy=False,event_key=None):
+    def open_page(browser,role,state=None,event=True,width=390,legacy=False,event_key=None,reports_forbidden=False):
         context=browser.new_context(viewport={'width':width,'height':844})
         page=context.new_page();page.set_default_timeout(4000);page.on('pageerror',lambda exc:page_errors.append(f'{role}/{width}: {exc}\n{exc.stack}'))
         page.route('**/auth-config.js',lambda r:r.fulfill(status=200,content_type='application/javascript',body='window.PURSUIT_AUTH_CONFIG='+json.dumps(AUTH)+';'))
-        page.route('https://cognito.fixture.test/oauth2/token',lambda r:r.fulfill(status=200,content_type='application/json',body='{"access_token":"fixture-only","expires_in":3600}'))
+        claims=base64.urlsafe_b64encode(json.dumps({'email':f'{role}@fixture.test','sub':'fixture-subject'}).encode()).decode().rstrip('=')
+        page.route('https://cognito.fixture.test/oauth2/token',lambda r:r.fulfill(status=200,content_type='application/json',body=json.dumps({'access_token':'fixture-only','id_token':f'x.{claims}.x','expires_in':3600})))
+        page.route('https://cognito.fixture.test/logout**',lambda r:r.fulfill(status=200,content_type='text/html',body='Signed out'))
         def api(route,request):
             path=urlparse(request.url).path;method=request.method
             if path.endswith('/events') and method=='POST':
@@ -55,7 +79,10 @@ def main():
             elif path.endswith('/decision') and method=='POST': calls.append((method,path,request.post_data_json));data={'status':'APPROVED'}
             elif path.endswith('/activate') and method=='POST': calls.append((method,path,request.post_data_json));data={'status':'ACTIVATED'}
             elif path.endswith('/members') and method=='POST': calls.append((method,path,request.post_data_json));data={'status':'MEMBER_ADDED'}
-            elif path.endswith('/whatsapp/drafts'): data={'drafts':[]}
+            elif path.endswith('/whatsapp/drafts'):
+                calls.append((method,path,None))
+                if reports_forbidden:return route.fulfill(status=403,content_type='application/json',body=json.dumps({'error':'coordinator permission required'}))
+                data={'drafts':[]}
             elif path.endswith('/events/fixture-created'): data={'event_id':'fixture-created','revision':1,'event':{'name':'Winter wedding','activities':[],'resource_windows':[]},'participants':{},'accepted_plan':{'commitments':[]},'incoming_disruptions':[],'proposals':[],'valid_approvals':{}}
             elif method=='GET' and '/events/' in path:
                 if path.endswith('/events/fixture') and state is not None: calls.append((method,path,None));data=state
@@ -138,10 +165,30 @@ def main():
           assert 'This schedule is active' in page.locator('.thread').inner_text()
           assert page.get_by_role('button',name='Find a workable schedule').count()==0
           page.screenshot(path=str(OUT/f'activated-{width}.png'),full_page=True);ctx.close()
+          reported=reported_winter_snapshot()
+          ctx,page=open_page(browser,'coordinator',reported,True,width)
+          schedule=page.locator('.thread').inner_text()
+          for expected in ('3:35 PM  Arrival','3:55 PM  Photos','4:30 PM  Ceremony'):
+            assert expected in schedule, {'missing':expected,'schedule':schedule}
+          assert page.get_by_role('button',name='Find a workable schedule').count()==0, schedule
+          ctx.close()
+          for owner,expected,private in (
+            ('Rahul','3:35 PM  Arrival',('Photos','Ceremony')),
+            ('Maya','3:55 PM  Photos',('Arrival','Ceremony')),
+            ('Priya','4:30 PM  Ceremony',('Arrival','Photos')),
+          ):
+            scoped=participant_state(reported,owner)
+            ctx,page=open_page(browser,'participant',scoped,True,width)
+            schedule=page.locator('.thread').inner_text()
+            assert expected in schedule, {'owner':owner,'expected':expected,'schedule':schedule}
+            for hidden in private:
+              assert hidden not in schedule, {'owner':owner,'private_commitment':hidden,'schedule':schedule}
+            ctx.close()
           changed=copy.deepcopy(ACTIVE)
           next_disruption=copy.deepcopy(PHOTO_RESPONSE)
           next_disruption['version']=max((item.get('version',0) for item in changed['incoming_disruptions']),default=0)+1
           changed['incoming_disruptions'].append(next_disruption)
+          changed['blocked_commitments']=next_disruption['affected_commitments']
           ctx,page=open_page(browser,'coordinator',changed,True,width)
           assert page.get_by_role('button',name='Find a workable schedule').count()==1
           ctx.close()
@@ -168,9 +215,26 @@ def main():
           page.get_by_text('Current schedule').wait_for()
           ctx.close()
         ctx,page=open_page(browser,'participant',None,True,390,event_key='not-yours')
-        assert 'do not have access' in page.locator('.message p[role="alert"]').inner_text().lower()
+        page.get_by_text('does not have permission to open this event',exact=False).wait_for()
         ctx.close()
         assert not page_errors,'\n'.join(page_errors)
+        # Cognito identity is display-only, sourced from the returned OIDC identity token.
+        ctx,page=open_page(browser,'coordinator',copy.deepcopy(ACTIVE),True,390)
+        assert page.get_by_text('Signed in as coordinator@fixture.test').count()==1
+        assert page.get_by_role('button',name='Switch account').is_visible()
+        page.get_by_role('button',name='Switch account').click()
+        page.wait_for_url('**/logout?**')
+        assert 'client_id=fixture-only' in page.url and 'logout_uri=' in page.url
+        ctx.close()
+        # A coordinator-only report 403 is explained once; polling does not repeat that forbidden call.
+        before=sum(1 for call in calls if call[1].endswith('/whatsapp/drafts'))
+        ctx,page=open_page(browser,'coordinator',copy.deepcopy(ACTIVE),True,390,reports_forbidden=True)
+        warning=page.get_by_role('alert')
+        warning.get_by_text('does not have permission to view coordinator reports',exact=False).wait_for()
+        page.wait_for_timeout(16000)
+        after=sum(1 for call in calls if call[1].endswith('/whatsapp/drafts'))
+        assert after-before==1,{'forbidden_report_requests':after-before}
+        ctx.close()
         browser.close()
     finally: server.shutdown()
     print(json.dumps({'result':'PASS','execution':'local browser; OAuth and API responses intercepted; event snapshots from recorded production-engine evidence','screenshots':str(OUT),'widths':[360,390,1440],'api_calls':len(calls),'page_errors':page_errors},indent=2))

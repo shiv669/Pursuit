@@ -16,7 +16,7 @@ export async function beginAuth(role: Role, signup: boolean, eventId = "") {
   auth.search = new URLSearchParams({ client_id: config.clientId, response_type: "code", redirect_uri: config.redirectUris[role], scope: "openid email pursuit/read pursuit/write", state, code_challenge_method: "S256", code_challenge: challenge }).toString();
   location.assign(auth.toString());
 }
-export async function finishAuth(role: Role): Promise<{ accessToken: string; expiresAt: number } | null> {
+export async function finishAuth(role: Role): Promise<{ accessToken: string; account: string; expiresAt: number } | null> {
   const params = new URLSearchParams(location.search); const code = params.get("code");
   if (!code) return null;
   const config = getConfig(role); if (!config) throw new Error("Sign-in is not configured for this site.");
@@ -28,9 +28,18 @@ export async function finishAuth(role: Role): Promise<{ accessToken: string; exp
   history.replaceState(null, "", location.pathname + location.hash);
   const response = await fetch(new URL("/oauth2/token", config.cognitoDomain), { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "authorization_code", client_id: config.clientId, code, redirect_uri: config.redirectUris[role], code_verifier: verifier }) });
   if (!response.ok) throw new Error(`Cognito sign-in could not be completed (${response.status}).`);
-  const data = await response.json() as { access_token?: string; expires_in?: number };
+  const data = await response.json() as { access_token?: string; id_token?: string; expires_in?: number };
   if (!data.access_token) throw new Error("Cognito did not return an access token.");
-  return { accessToken: data.access_token, expiresAt: Date.now() + Math.max(0, Number(data.expires_in || 0) - 30) * 1000 };
+  const identityToken = data.id_token || data.access_token;
+  let account = "Signed-in account";
+  try {
+    const encoded = identityToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(encoded + "=".repeat((4 - encoded.length % 4) % 4))) as Record<string, unknown>;
+    const claim = [payload.email, payload.preferred_username, payload["cognito:username"], payload.username].find(value => typeof value === "string" && value.trim());
+    if (typeof claim === "string") account = claim;
+    else if (typeof payload.sub === "string") account = `Account ${payload.sub.slice(0, 8)}`;
+  } catch { /* Account display is optional; API authorization uses the access token. */ }
+  return { accessToken: data.access_token, account, expiresAt: Date.now() + Math.max(0, Number(data.expires_in || 0) - 30) * 1000 };
 }
 export function storedEvent(role: Role) {
   const legacySession = role === "coordinator" ? sessionStorage.getItem("pursuit.coord.event") : sessionStorage.getItem("pursuit.event");
