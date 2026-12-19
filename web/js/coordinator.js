@@ -23,6 +23,7 @@
     && config.issuer && !config.issuer.includes("REPLACE") && /^https:\/\//.test(config.redirectUris?.coordinator || "");
 
   function clearSession(message) {
+    document.body.classList.remove("is-signed-in");
     accessToken = null; accessExpiresAt = 0;
     stopRefresh();
     current = null; $("#conversation").replaceChildren(); $(".coord-chat").hidden=true; $("#revision").textContent = "Sign in to load an event";
@@ -31,7 +32,7 @@
     $("#coordinatorText").disabled=true; $("#coordinatorReview").disabled=true;
     $("#coordinatorMessage").hidden = true;
     sessionStorage.setItem("pursuit.coord.event", eventId.value.trim());
-    $("#login").hidden = false; $("#logout").hidden = true; $("#load").disabled = true;
+    $("#login").hidden = false; $("#signup").hidden = false; $("#logout").hidden = true; $("#load").disabled = true;
     say(`${message} Sign in again to continue. Your event key is retained in this tab.`, "error");
   }
 
@@ -49,7 +50,7 @@
 
   async function finishLogin() {
     const params = new URLSearchParams(location.search), code = params.get("code");
-    if (!code) { say("Sign in with the coordinator Cognito account, then load an event key."); return; }
+    if (!code) { say("Sign in to open your event. New coordinators can create one after signing in."); return; }
     const expected = sessionStorage.getItem("pursuit.coord.state"), verifier = sessionStorage.getItem("pursuit.coord.verifier");
     history.replaceState(null, "", "/coordinator.html");
     if (!expected || params.get("state") !== expected || !verifier) throw new Error("Sign-in state check failed. Start login again.");
@@ -61,7 +62,8 @@
     if (!token.access_token) throw new Error("Cognito returned no access token.");
     accessToken = token.access_token; accessExpiresAt = Date.now() + Math.max(0, Number(token.expires_in || 0) - 30) * 1000;
     eventId.value = sessionStorage.getItem("pursuit.coord.event") || eventId.value;
-    sessionStorage.removeItem("pursuit.coord.event"); $("#login").hidden = true; $("#logout").hidden = false;
+    sessionStorage.removeItem("pursuit.coord.event"); $("#login").hidden = true; $("#logout").hidden = false; $("#signup").hidden = true;
+    document.body.classList.add("is-signed-in");
     $("#load").disabled = false; say("Signed in. Pursuit checks your access separately for each event.");
     if(eventId.value) await load(); else startSetup();
   }
@@ -108,8 +110,8 @@
     const root = $("#conversation"); root.replaceChildren();
     const plan = state.accepted_plan || {};
     const commitments = [...(plan.commitments || [])].sort((a,b)=>a.start-b.start);
-    const accepted = bubble(root, "accepted", "Accepted commitments",
-      "This is the plan everyone has currently accepted.");
+    const accepted = bubble(root, "accepted", "Current plan",
+      "These are the event's scheduled commitments. Participant decisions appear with each proposed change.");
     const blocked = new Set(state.blocked_commitments || []);
     for (const item of commitments) {
       const activity = (state.event?.activities || []).find((row)=>row.name===item.commitment_id);
@@ -118,7 +120,7 @@
     }
     const labels=[...new Set(Object.values(state.participants||{}))].filter(Boolean);
     if(labels.length){
-      const invites=bubble(root,"system","Invite participants","Each invitation is limited to one assigned commitment and can be used once.");
+      const invites=document.createElement("details");invites.className="chat-message invitation-tools";const inviteTitle=document.createElement("summary");inviteTitle.textContent="Invite participants";invites.append(inviteTitle);line(invites,"Each invitation is limited to one assigned commitment and can be used once.");root.append(invites);
       for(const label of labels){const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent="Create invite for "+view.humanize(label);button.addEventListener("click",()=>createInvitation(label));invites.append(button);
         const inviteUrl=recentInvitationUrls.get(label);if(inviteUrl){const row=document.createElement("p"),link=document.createElement("a");link.href=inviteUrl;link.textContent="Copy one-use invitation";link.rel="noreferrer";link.addEventListener("click",async(event)=>{event.preventDefault();try{await navigator.clipboard.writeText(inviteUrl);link.textContent="Invitation copied";}catch{link.textContent=inviteUrl;}});row.append(link);invites.append(row);}}
     }
@@ -151,8 +153,8 @@
     const renderProposal = (proposal, historyOnly = false) => {
       const currentProposal = proposal === active && !historyOnly;
       const valid = new Set(state.valid_approvals?.[proposal.proposal_id] || []);
-      const search = view.searchSummary(proposal.search_status);
-      const stateLabel = proposal.state === "PROPOSED" ? "Ready for review" : proposal.state === "ACTIVATED" ? "Now in effect" : proposal.state === "SUPERSEDED" ? "Replaced by newer conditions" : proposal.state === "EXPIRED" ? "Review deadline passed" : view.humanize(proposal.state);
+      const search = view.searchSummary(proposal.search_status, proposal.state);
+      const stateLabel = proposal.state === "PROPOSED" ? "Ready for review" : ["ACTIVATED","ACTIVE"].includes(proposal.state) ? "Now in effect" : proposal.state === "SUPERSEDED" ? "Replaced by newer conditions" : proposal.state === "EXPIRED" ? "Review deadline passed" : view.humanize(proposal.state);
       const card = bubble(root, currentProposal ? "proposal current" : "proposal historical", currentProposal ? "Possible replacement" : `Earlier decision · ${stateLabel}`, search);
       if (historyOnly) card.classList.add("chat-history-item");
       const changes = proposal.changes || [];
@@ -162,32 +164,52 @@
       const affected = new Set((proposal.resolves_blocked || []));
       for (const item of commitments) if (!currentCommitments.has(item.commitment_id) && affected.has(item.commitment_id)) line(card, `${view.humanize(item.commitment_id)} stays at ${time(item.start)}.`, "chat-impact");
       for (const requirement of proposal.requirements || []) {
-        const ok = valid.has(requirement.participant);
+        const recorded = (state.approvals?.[proposal.proposal_id] || []).includes(requirement.participant);
+        const ok = proposal.state === "PROPOSED" ? valid.has(requirement.participant) : recorded;
         const earlier = proposals.find((item)=>item !== proposal && item.state === "SUPERSEDED" && (state.approvals?.[item.proposal_id] || []).includes(requirement.participant));
         const oldRequirement = earlier?.requirements?.find((item)=>item.participant===requirement.participant);
         const oldVersions = new Map(oldRequirement?.assumptions || []);
         const changed = (requirement.assumptions || []).filter(([name,version])=>oldVersions.has(name)&&oldVersions.get(name)!==version);
-        line(card, `${view.humanize(requirement.participant)}: ${ok ? "their earlier yes still counts" : changed.length ? "needs to confirm again" : "needs to decide"}${requirement.commitments?.length ? ` · ${requirement.commitments.map(view.humanize).join(", ")}` : ""}.`, ok ? "chat-valid" : "chat-pending");
+        const decisionText = proposal.state === "PROPOSED" ? (ok ? (earlier && oldRequirement?.content_hash === requirement.content_hash ? "earlier confirmation still counts" : earlier ? "renewed confirmation is valid" : "confirmation is valid") : changed.length ? "needs to confirm again" : "needs to decide") : (recorded ? "approved this proposal" : "no approval recorded in saved history");
+        line(card, `${view.humanize(requirement.participant)}: ${decisionText}${requirement.commitments?.length ? ` / ${requirement.commitments.map(view.humanize).join(", ")}` : ""}.`, ok ? "chat-valid" : proposal.state === "PROPOSED" ? "chat-pending" : "chat-copy");
         if (changed.length) line(card, `Please confirm again because ${changed.map(([name])=>view.assumptionLabel(name)).join(" and ")} changed.`, "chat-impact");
         else if (!ok && earlier && oldRequirement?.content_hash !== requirement.content_hash) line(card, "The earlier agreement no longer covers this version. Please ask this person to review it again.", "chat-impact");
-        if (ok && earlier && oldRequirement?.content_hash === requirement.content_hash) line(card, "Earlier approval retained: its commitment and supporting assumptions still match.", "chat-copy");
-        else if (ok && earlier && oldRequirement?.content_hash !== requirement.content_hash) line(card, "A current approval is recorded for the changed proposal.", "chat-copy");
-        else if (ok) line(card, "Approval is valid for this proposal.", "chat-copy");
+        if (proposal.state === "PROPOSED" && ok && earlier && oldRequirement?.content_hash === requirement.content_hash) line(card, "Earlier approval retained: its commitment and supporting assumptions still match.", "chat-copy");
+        else if (proposal.state === "PROPOSED" && ok && earlier && oldRequirement?.content_hash !== requirement.content_hash) line(card, "A current approval is recorded for the changed proposal.", "chat-copy");
+        else if (proposal.state === "PROPOSED" && ok) line(card, "Approval is valid for this proposal.", "chat-copy");
       }
       const required = (proposal.requirements || []).length;
-      const approved = (proposal.requirements || []).filter((item)=>valid.has(item.participant)).length;
-      if (required) line(card, `${approved} of ${required} people have confirmed this version.`, "chat-copy");
+      const approved = (proposal.requirements || []).filter((item)=>proposal.state === "PROPOSED" ? valid.has(item.participant) : (state.approvals?.[proposal.proposal_id] || []).includes(item.participant)).length;
+      if (required) line(card, proposal.state === "PROPOSED" ? `${approved} of ${required} required approvals are valid.` : `${approved} of ${required} recorded decisions approved this proposal.`, "chat-copy");
       if (proposal.expires_at_epoch && proposal.state === "PROPOSED") line(card, `Please reply by ${new Date(proposal.expires_at_epoch*1000).toLocaleString()}.`, "chat-copy");
       if (proposal.state !== "PROPOSED") line(card, `This proposal is ${proposal.state.toLowerCase()} and cannot be activated.`, "chat-blocked");
       if (currentProposal && proposal.search_status === "INFEASIBLE") line(card, "The accepted plan remains in place. No replacement was established.", "chat-blocked");
       if (currentProposal && proposal.search_status === "SEARCH_EXHAUSTED") line(card, "Pursuit could not finish checking. It cannot yet say whether a workable replacement exists.", "chat-blocked");
-      if (currentProposal && ["OPTIMAL", "FEASIBLE"].includes(proposal.search_status) && approved === required) {
+      if (currentProposal && required > 0 && approved === required) {
         const button=document.createElement("button"); button.className="button primary"; button.textContent="Use this revised plan";
         button.addEventListener("click",()=>mutate(`${path()}/proposals/${encodeURIComponent(proposal.proposal_id)}/activate`,{})); card.append(button);
       } else if (currentProposal && approved < required) line(card, `${required - approved} more ${required - approved === 1 ? "person needs" : "people need"} to confirm before this plan can take effect.`, "chat-pending");
       return card;
     };
     if (active) renderProposal(active);
+    const activated = [...proposals].reverse().find((item)=>["ACTIVE","ACTIVATED"].includes(item.state));
+    if (!active && activated) {
+      const result=bubble(root,"system current-outcome","Recovery is active","The accepted plan now includes this replacement.");
+      for(const change of activated.changes || []){
+        const acceptedNow=commitments.find((item)=>item.commitment_id===change.commitment_id);
+        if(acceptedNow)line(result,`${view.humanize(change.commitment_id)} is now scheduled for ${time(acceptedNow.start)}.`,"chat-change");
+      }
+      for (const requirement of activated.requirements || []) {
+        const recorded=(state.approvals?.[activated.proposal_id] || []).includes(requirement.participant);
+        const earlier=[...proposals].reverse().find((item)=>item.state==="SUPERSEDED" && (state.approvals?.[item.proposal_id] || []).includes(requirement.participant));
+        const previous=(earlier?.requirements || []).find((item)=>item.participant===requirement.participant);
+        const current=(activated.requirements || []).find((item)=>item.participant===requirement.participant);
+        const oldVersions=new Map(previous?.assumptions || []);
+        const changed=(current?.assumptions || []).filter(([name,version])=>oldVersions.has(name)&&oldVersions.get(name)!==version).map(([name])=>view.assumptionLabel(name));
+        const decision=recorded ? (earlier ? (changed.length ? `approval renewed after ${changed.join(" and ")} changed` : "earlier approval retained") : "approval recorded") : "no approval recorded in saved history";
+        line(result,`${view.humanize(requirement.participant)}: ${decision}.`,recorded ? "chat-valid" : "chat-copy");
+      }
+    }
     if (historical.length) {
       const history = document.createElement("details"); history.className="chat-history";
       const summary=document.createElement("summary"); summary.textContent=`Earlier proposals (${historical.length})`; history.append(summary); root.append(history);
@@ -195,7 +217,9 @@
     }
     const activationHistory = (state.history || []).filter((item)=>item.type === "activate" || item.type === "reject_proposal");
     if (activationHistory.length) {
-      const records=bubble(root, "system", "Decision record", "These outcomes are from the event's persisted command history.");
+      const history=document.createElement("details");history.className="chat-history decision-history";
+      const summary=document.createElement("summary");summary.textContent="Decision history";history.append(summary);root.append(history);
+      const records=bubble(history, "system", "Recorded outcomes", "These decisions are saved with the event.");
       for (const item of activationHistory.slice(-5)) {
         const activated = item.type === "activate" && item.outcome === "ACTIVATED";
         const message = item.type === "activate"
@@ -379,7 +403,7 @@
   function renderWhatsAppDrafts(drafts) {
     $("#whatsappPanel").hidden = !drafts.length;
     const root=$("#whatsappDrafts"); root.replaceChildren();
-    if (!drafts.length) { root.textContent="No WhatsApp disruption reports."; return; }
+    if (!drafts.length) { root.textContent="No incoming reports."; return; }
     for (const draft of [...drafts].reverse()) {
       const box=document.createElement("article"); box.className="coord-proposal";
       line(box,`${draft.participant}: ${draft.status}`);
@@ -409,13 +433,14 @@
       const box=document.createElement("article"); box.className="coord-proposal";
       const title=document.createElement("h3"); title.textContent=`${proposal.proposal_id} · ${proposal.state}`; box.append(title);
       const searchText=proposal.search_status === "OPTIMAL" ? "Feasible; optimality established" : proposal.search_status === "FEASIBLE" ? "Feasible candidate; optimality not established" : proposal.search_status === "INFEASIBLE" ? "No feasible recovery" : proposal.search_status === "SEARCH_EXHAUSTED" ? "Search limit reached; feasibility unknown" : `Search state: ${proposal.search_status || "not recorded"}`;
-      line(box, `${searchText} · expiry workflow: ${proposal.workflow_status || "not recorded"}`);
+      line(box, proposal.search_status ? searchText : proposal.state === "PROPOSED" ? "A recovery proposal is saved for review. Search detail is not part of the saved event state." : view.searchSummary(undefined, proposal.state));
       line(box, proposal.expires_at_epoch ? `Approval deadline: ${new Date(proposal.expires_at_epoch*1000).toLocaleString()}` : "No persisted deadline");
       const valid=new Set(state.valid_approvals?.[proposal.proposal_id] || []);
       const waiting=new Set(state.approvals_requiring_reconsideration?.[proposal.proposal_id] || []);
       const summary=view.approvalSummary(proposal.requirements, [...valid]);
-      const required=summary.required, approved=summary.approved;
-      if (required) line(box, `Authorization: ${approved}/${required} required approvals valid. A feasible candidate is not executable until approval and activation succeed.`);
+      const required=summary.required;
+      const approved=proposal.state === "PROPOSED" ? summary.approved : (proposal.requirements || []).filter((item)=>(state.approvals?.[proposal.proposal_id] || []).includes(item.participant)).length;
+      if (required) line(box, proposal.state === "PROPOSED" ? `Authorization: ${approved}/${required} required approvals currently valid.` : `${approved}/${required} participant decisions recorded as approvals for this historical proposal.`);
       if (proposal.state !== "PROPOSED") line(box, `This proposal is ${proposal.state.toLowerCase()} and cannot be activated.` , "coord-warning");
       const changedIds=new Set((proposal.changes || []).map((change)=>change.commitment_id));
       const acceptedById=new Map((state.accepted_plan.commitments || []).map((item)=>[item.commitment_id,item]));
@@ -433,7 +458,10 @@
       for (const blocked of state.blocked_commitments || []) if (!acceptedById.has(blocked)) line(box, `${blocked}: blocked pending a valid recovery`, "coord-warning");
       for (const req of proposal.requirements || []) {
         const names=(req.commitments || []).join(", ") || proposal.changes.filter((change)=>change.participant===req.participant).map((change)=>change.commitment_id).join(", ");
-        const status=valid.has(req.participant) ? "approval valid" : waiting.has(req.participant) ? "approval needed or reconsidered" : "not approved";
+        const recorded=(state.approvals?.[proposal.proposal_id] || []).includes(req.participant);
+        const currentValid=proposal.state === "PROPOSED" && valid.has(req.participant);
+        const status=proposal.state === "PROPOSED" ? (currentValid ? "approval valid" : waiting.has(req.participant) ? "approval needs reconsideration" : "not approved") : (recorded ? "approval recorded" : "no approval recorded");
+        line(box, `${req.participant} / ${names} / ${status}`, currentValid || (proposal.state !== "PROPOSED" && recorded) ? "coord-good" : "coord-warning");
         line(box, `${req.participant} · ${names} · ${status}`, valid.has(req.participant) ? "coord-good" : "coord-warning");
         for (const assumption of req.assumptions || []) line(box, `Approval depends on ${assumption[0]} v${assumption[1]}`);
         if (!valid.has(req.participant)) {
@@ -449,11 +477,12 @@
           }
         }
       }
-      if (proposal.state === "PROPOSED") {
+      if (proposal.state === "PROPOSED" && required > 0 && approved === required) {
         const activate=document.createElement("button"); activate.className="button primary"; activate.textContent="Activate this approved replacement";
-        if (approved < required) line(box, "Activation will be refused until every required participant has approved the current proposal.", "coord-warning");
         activate.addEventListener("click",()=>mutate(`${path()}/proposals/${encodeURIComponent(proposal.proposal_id)}/activate`,{}));
         box.append(activate);
+      } else if (proposal.state === "PROPOSED" && approved < required) {
+        line(box, "Wait for every required participant to approve this version before activation.", "coord-warning");
       }
       root.append(box);
     }
@@ -473,23 +502,23 @@
     outcomeEvent=id;
     if (refreshRunning) return false;
     refreshRunning = true;
-    try { render(await api(`/events/${encodeURIComponent(id)}`)); if (!silent) { const feed=$("#conversation"); feed.scrollTop=feed.scrollHeight; say(`Event refreshed at revision ${current.revision}.`, "success"); } startRefresh(); return true; }
+    try { render(await api(`/events/${encodeURIComponent(id)}`)); if (!silent) { const feed=$("#conversation"), focus=feed.querySelector(".proposal.current,.current-outcome"); feed.scrollTop=focus ? focus.getBoundingClientRect().top-feed.getBoundingClientRect().top+feed.scrollTop : 0; say(`Event refreshed at revision ${current.revision}.`, "success"); } startRefresh(); return true; }
     catch(error) { say(error.message, "error"); return false; }
     finally { refreshRunning = false; }
   }
   async function mutate(url, body) {
     try { const result=await api(url,{method:"POST",headers:{"Idempotency-Key":key()},body:JSON.stringify(body)});
-      const confirmedReport=result.disruption_status === "RECORDED" ? "WhatsApp report confirmed and recorded. " : "";
+      const confirmedReport=result.disruption_status === "RECORDED" ? "Incoming report confirmed and recorded. " : "";
       const outcome=result.search_status ? `${confirmedReport}Search: ${result.search_status}. ${result.search_status === "OPTIMAL" ? "Feasible candidate; optimality established." : result.search_status === "FEASIBLE" ? "Feasible candidate; optimality is not established." : result.search_status === "INFEASIBLE" ? "No feasible recovery exists under the recorded constraints." : result.search_status === "SEARCH_EXHAUSTED" ? "Search limit reached; feasibility remains unknown." : "Search did not return a recognized outcome."}`
         : result.status === "INFEASIBLE" ? "No feasible recovery was found. The accepted plan remains unchanged; affected commitments stay blocked."
         : result.status === "SEARCH_EXHAUSTED" ? "Search limit reached. Feasibility is unknown and no proposal was created."
         : `Command result: ${result.status || "completed"}`;
       const refreshed=await load();
       const delivery=result.whatsapp_delivery;
-      const deliveryNote=delivery ? ` WhatsApp notices: ${delivery.sent || 0} sent, ${delivery.unregistered || 0} without a registered number, ${delivery.failed || 0} failed, ${delivery.duplicate_suppressed || 0} duplicate attempts suppressed${delivery.reason ? ` (${delivery.reason})` : ""}.${(delivery.failed || 0) > 0 ? " Participant review remains available through the signed-in web page." : ""}` : "";
+      const deliveryNote=delivery && (delivery.failed || 0) > 0 ? " External notification was not confirmed. Participants can review the change in their signed-in event page." : "";
+      if (result.status === "ACTIVATED") recentOutcomes.length=0;
       const refused=result.status === "REJECTED" || result.status === "INFEASIBLE" || result.status === "SEARCH_EXHAUSTED" || (delivery?.failed || 0)>0;
-      recentOutcomes.push({title:refused ? "Service response · action needs attention" : "Service response",text:`${outcome}${result.reason ? ` ${result.reason}` : ""}${deliveryNote}`,refused});
-      if(recentOutcomes.length>4) recentOutcomes.shift();
+      if(refused){recentOutcomes.length=0;recentOutcomes.push({title:"Action needs attention",text:`${outcome}${result.reason ? ` ${result.reason}` : ""}${deliveryNote}`,refused:true});}
       if (current) renderConversation(current);
       say(refreshed ? `${outcome}${result.workflow_status ? ` · expiry workflow ${result.workflow_status}` : ""}.${deliveryNote}`
         : `${outcome}.${deliveryNote} The command response was received, but the current event could not be refreshed.`,
@@ -528,6 +557,8 @@
   function startSetup(){
     if(!accessToken)return;
     $("#eventSetup").hidden=false;$(".coord-chat").hidden=true;
+    $("#setupMessages").hidden=false;$("#setupReply").hidden=false;$("#setupRestart").hidden=false;
+    $("#eventSetup header p").textContent="I'll ask about one commitment at a time. Nothing is saved until you review and create it.";
     $("#setupMessages").replaceChildren();$("#setupReview").replaceChildren();
     setupWizard=window.PursuitEventSetup.createEventSetup(async definition=>{
       try{
@@ -539,18 +570,57 @@
     });
     setupMessage("What should we call your event?");
   }
+  function renderSetupReview(review){
+    const root=$("#setupReview");root.replaceChildren();
+    const title=document.createElement("h3");title.textContent=review.name;root.append(title);
+    const list=document.createElement("div");list.className="setup-review-list";
+    review.activities.forEach((activity,index)=>{
+      const card=document.createElement("article");card.className="setup-review-item";
+      const heading=document.createElement("h4");heading.textContent=activity.name;card.append(heading);
+      line(card,`${view.humanize(review.participants[activity.name])} · ${time(activity.start)} · ${activity.duration} minutes`);
+      line(card,`Available ${time(activity.window[0])} to ${time(activity.window[1])}${activity.change_prohibited ? " · fixed commitment" : ""}`);
+      if(activity.deps?.length)line(card,`After ${activity.deps.map(view.humanize).join(", ")}`);
+      if(activity.resources?.length)line(card,`Needs ${activity.resources.map(view.humanize).join(", ")}`);
+      const edit=document.createElement("button");edit.type="button";edit.className="button secondary";edit.textContent="Edit commitment";card.append(edit);
+      edit.addEventListener("click",()=>{
+        if(card.querySelector("form"))return;
+        const form=document.createElement("form");form.className="setup-edit-form";
+        const fields=[["Commitment name","text",activity.name],["Person or vendor","text",review.participants[activity.name]],["Start time","time",new Date(0,0,0,Math.floor(activity.start/60),activity.start%60).toTimeString().slice(0,5)],["Duration in minutes","number",activity.duration],["Earliest allowed time","time",new Date(0,0,0,Math.floor(activity.window[0]/60),activity.window[0]%60).toTimeString().slice(0,5)],["Latest finish","time",new Date(0,0,0,Math.floor(activity.window[1]/60),activity.window[1]%60).toTimeString().slice(0,5)]];
+        const inputs={};for(const [labelText,type,value] of fields){const label=document.createElement("label");label.textContent=labelText;const input=document.createElement("input");input.type=type;input.value=value;if(type==="number"){input.min="1";input.max="720";input.step="1";}label.append(input);form.append(label);inputs[labelText]=input;}
+        const fixedLabel=document.createElement("label"),fixed=document.createElement("input");fixed.type="checkbox";fixed.checked=Boolean(activity.change_prohibited);fixedLabel.append(fixed," Keep this commitment fixed");form.append(fixedLabel);
+        const error=document.createElement("p");error.className="coord-status error";error.setAttribute("role","status");form.append(error);
+        const save=document.createElement("button");save.type="submit";save.className="button primary";save.textContent="Save this change";form.append(save);
+        form.addEventListener("submit",event=>{event.preventDefault();try{const start=minuteValue(inputs["Start time"].value),earliest=minuteValue(inputs["Earliest allowed time"].value),latest=minuteValue(inputs["Latest finish"].value);if([start,earliest,latest].some(value=>value===null))throw new Error("Enter a valid time for the schedule and its allowed window.");const updated=setupWizard.updateActivity(index,{name:inputs["Commitment name"].value,participant:inputs["Person or vendor"].value,start,duration:Number(inputs["Duration in minutes"].value),window:[earliest,latest],change_prohibited:fixed.checked});renderSetupReview(updated);}catch(failure){error.textContent=failure.message;}});
+        card.append(form);
+      });
+      list.append(card);
+    });
+    root.append(list);
+    const create=document.createElement("button");create.type="button";create.className="button primary";create.textContent="Create this event";create.addEventListener("click",()=>setupWizard.confirm());root.append(create);
+  }
   function setupReply(event){
     event.preventDefault();const input=$("#setupText"),value=input.value.trim();if(!setupWizard||!value)return;
+    $("#setupMessages").querySelectorAll(".setup-quick-replies").forEach(node=>node.remove());
     setupMessage(value,"user");input.value="";
     const response=setupWizard.submit(value);
     if(response.kind==="review"){
-      setupMessage("Review these commitments before anything is saved.");
-      const summary=document.createElement("pre");summary.className="setup-summary";summary.textContent=setupWizard.summary();$("#setupReview").replaceChildren(summary);
-      const create=document.createElement("button");create.type="button";create.className="button primary";create.textContent="Create this event";
-      create.addEventListener("click",()=>setupWizard.confirm());$("#setupReview").append(create);
+      setupMessage("Review the people, times and allowed changes. Nothing is saved until you create the event.");
+      $("#eventSetup header p").textContent="Review each commitment. Edit any detail before you create the event.";
+      $("#setupMessages").hidden=true;$("#setupReply").hidden=true;renderSetupReview(response);
       return;
     }
     setupMessage(response.text);
+    const replies={
+      more:[["Add a commitment","yes"],["Review event","no"]],
+      dependency:[["No dependency","no dependency"]],
+      resource:[["No shared resource","none"]],
+      window:[["Keep this commitment fixed","fixed"]]
+    }[setupWizard.step] || [];
+    if(replies.length){
+      const choices=document.createElement("div");choices.className="setup-quick-replies";
+      for(const [label,value] of replies){const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent=label;button.addEventListener("click",()=>{const input=$("#setupText");input.value=value;$("#setupReply").requestSubmit();});choices.append(button);}
+      $("#setupMessages").append(choices);
+    }
   }
   async function assign() {
     const subject=$("#subject").value.trim(), participant=$("#participantLabel").value;

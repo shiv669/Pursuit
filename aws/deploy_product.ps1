@@ -6,12 +6,16 @@
     [string]$BranchName = 'main',
     [string]$StateTableName = 'pursuit-dev-state',
     [string]$ExpiryStateMachineName = 'pursuit-dev-proposal-expiry',
+    [switch]$ExistingResourcesOnly,
+    [string]$ExpectedAmplifyAppId,
+    [string]$ExpectedUserPoolId,
     [switch]$ConfirmResources,
     [switch]$ConfirmStackUpdate
 )
 $ErrorActionPreference = 'Stop'
 if (-not $ConfirmResources) { throw 'Creates Amplify, Cognito, API Gateway, Lambda, IAM and CloudWatch resources. Obtain explicit cost approval, then pass -ConfirmResources.' }
 if ($Region -ne 'ap-southeast-2') { throw 'Pursuit deployment is pinned to ap-southeast-2.' }
+if ($ExistingResourcesOnly -and (-not $ExpectedAmplifyAppId -or -not $ExpectedUserPoolId)) { throw 'Existing-resources-only mode requires the expected Amplify app ID and Cognito user pool ID.' }
 $aws = (Get-Command aws -ErrorAction Stop).Source
 $root = Split-Path -Parent $PSScriptRoot
 $account = ((& $aws sts get-caller-identity --region $Region --no-cli-pager --output json --cli-connect-timeout 5 --cli-read-timeout 15 2>&1) | ConvertFrom-Json).Account
@@ -25,9 +29,17 @@ $stackExists = $stackExit -eq 0
 if ($stackExists) {
     $existing = ($stackRaw | Out-String | ConvertFrom-Json).Stacks[0]
     if (-not ($existing.Tags | Where-Object { $_.Key -eq 'Project' -and $_.Value -eq 'Pursuit' })) { throw 'Existing authenticated stack ownership is unverified; refusing update.' }
+    if ($ExistingResourcesOnly) {
+        $priorParameters = @{}; foreach ($item in $existing.Parameters) { $priorParameters[$item.ParameterKey] = $item.ParameterValue }
+        $priorOutputs = @{}; foreach ($item in $existing.Outputs) { $priorOutputs[$item.OutputKey] = $item.OutputValue }
+        if ($priorParameters.ApiLambdaS3Bucket -ne $PrivateArtifactBucket -or $priorParameters.StateTableName -ne $StateTableName -or $priorParameters.CognitoDomainPrefix -ne $CognitoDomainPrefix) { throw 'Existing stack parameters do not match the requested artifact bucket, state table, or Cognito domain.' }
+        if ($priorOutputs.UserPoolId -ne $ExpectedUserPoolId) { throw 'Existing authenticated stack has a different Cognito user pool; refusing update.' }
+    }
     if (-not $ConfirmStackUpdate) { throw 'Authenticated stack exists. Review ownership and changes before rerunning with -ConfirmStackUpdate.' }
 } elseif (($stackRaw | Out-String) -notmatch 'does not exist') {
     throw "Could not establish authenticated stack ownership/absence (exit $stackExit): $($stackRaw | Out-String)"
+} elseif ($ExistingResourcesOnly) {
+    throw 'Existing-resources-only mode found no authenticated stack; refusing to create it.'
 }
 
 function Invoke-AwsJson {
@@ -52,15 +64,18 @@ function Invoke-AwsText {
 $apps = Invoke-AwsJson @('amplify','list-apps','--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','20')
 $app = @($apps.apps | Where-Object { $_.name -eq $AmplifyAppName }) | Select-Object -First 1
 if (-not $app) {
+    if ($ExistingResourcesOnly) { throw 'Existing-resources-only mode found no named Amplify app; refusing to create one.' }
     $created = Invoke-AwsJson @('amplify','create-app','--name',$AmplifyAppName,'--platform','WEB','--tags','Project=Pursuit,Environment=development','--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','30')
     $app = $created.app
 }
 if (-not $app.appId) { throw 'Amplify application ID was not returned by AWS.' }
+if ($ExpectedAmplifyAppId -and $app.appId -ne $ExpectedAmplifyAppId) { throw 'Amplify application ID does not match the expected existing application.' }
 $appDetails = Invoke-AwsJson @('amplify','get-app','--app-id',$app.appId,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','20')
 if ($appDetails.app.tags.Project -ne 'Pursuit') { throw 'Existing Amplify app is not tagged as Pursuit-owned; refusing to reuse it.' }
 $branches = Invoke-AwsJson @('amplify','list-branches','--app-id',$app.appId,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','20')
 $branch = @($branches.branches | Where-Object { $_.branchName -eq $BranchName }) | Select-Object -First 1
 if (-not $branch) {
+    if ($ExistingResourcesOnly) { throw 'Existing-resources-only mode found no requested Amplify branch; refusing to create one.' }
     $createdBranch = Invoke-AwsJson @('amplify','create-branch','--app-id',$app.appId,'--branch-name',$BranchName,'--stage','DEVELOPMENT','--tags','Project=Pursuit,Environment=development','--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','30')
     $branch = $createdBranch.branch
 }
@@ -78,6 +93,7 @@ finally { $ErrorActionPreference=$prior }
 if ($headCode -ne 0) {
     $message = $head | Out-String
     if ($message -match '404|Not Found|NoSuchBucket') {
+        if ($ExistingResourcesOnly) { throw 'Existing-resources-only mode found no artifact bucket; refusing to create it.' }
         $null = Invoke-AwsJson @('s3api','create-bucket','--bucket',$PrivateArtifactBucket,'--region',$Region,'--create-bucket-configuration',"LocationConstraint=$Region",'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','30')
         Invoke-AwsText @('s3api','put-bucket-tagging','--bucket',$PrivateArtifactBucket,'--tagging','TagSet=[{Key=Project,Value=Pursuit},{Key=Environment,Value=development}]','--region',$Region,'--no-cli-pager','--cli-connect-timeout','5','--cli-read-timeout','20') | Out-Null
     } else { throw "Artifact bucket check failed; refusing to assume ownership: $message" }
@@ -130,6 +146,8 @@ if ($stackExists) {
     $changes = Invoke-AwsJson @('cloudformation','describe-change-set','--stack-name',$stackName,'--change-set-name',$changeName,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','30')
     if ($changes.Status -ne 'CREATE_COMPLETE') { throw "Review change set before proceeding: $($changes.StatusReason)" }
     $changes.Changes | ConvertTo-Json -Depth 12 | Write-Output
+    $reviewedName = Read-Host "Review the change set above. Type '$changeName' to apply this existing stack update"
+    if ($reviewedName -cne $changeName) { throw 'Change set was not explicitly approved; no stack update was executed.' }
     $null = Invoke-AwsJson @('cloudformation','execute-change-set','--stack-name',$stackName,'--change-set-name',$changeName,'--region',$Region,'--no-cli-pager','--output','json','--cli-connect-timeout','5','--cli-read-timeout','30')
     $wait = 'stack-update-complete'
 } else {

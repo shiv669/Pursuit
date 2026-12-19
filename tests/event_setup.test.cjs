@@ -34,6 +34,18 @@ assert.equal(posted.event.activities[1].change_prohibited,true);
 assert.deepEqual(posted.event.resource_windows,[["camera",780,1080]]);
 assert.equal(posted.participants.Photography,"Maya");
 
+const editable=window.PursuitEventSetup.createEventSetup(()=>{});
+editable.submit("Winter reception");
+buildActivity(editable,"Photography with Maya at 3 PM for 60 minutes","between 2 PM and 5 PM");
+editable.submit("yes");
+buildActivity(editable,"Ceremony with Alex at 5 PM for 30 minutes","fixed","after Photography");
+editable.submit("no");
+const revised=editable.updateActivity(0,{name:"Portraits",participant:"Maya",start:230,duration:60,window:[180,300],change_prohibited:false});
+assert.equal(revised.activities[0].name,"Portraits");
+assert.deepEqual(revised.activities[1].deps,["Portraits"],"renaming a commitment updates its dependent reference");
+assert.equal(revised.activities[0].start,230);
+assert.throws(()=>editable.updateActivity(0,{start:150,duration:60,window:[180,300]}),/allowed window/);
+
 const unclear=window.PursuitEventSetup.createEventSetup(()=>{});
 unclear.submit("Family gathering");
 assert.match(unclear.submit("Photos with Jo at 25 PM for 90 minutes").text,/clock time/);

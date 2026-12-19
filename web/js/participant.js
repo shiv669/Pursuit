@@ -30,6 +30,7 @@
     refreshTimer = setInterval(() => { if (!refreshRunning) loadEvent(true); }, 15000);
   }
   function clearSession(message) {
+    document.body.classList.remove("is-signed-in");
     accessToken = null; accessExpiresAt = 0;
     stopRefresh(); loadedEvent = "";
     document.querySelector(".participant-chat").hidden=true;
@@ -38,7 +39,7 @@
     accepted.textContent="Sign in again to view your assigned event commitments.";
     proposals.textContent="Your event information is hidden until you sign in again.";
     sessionStorage.setItem("pursuit.event", eventInput.value.trim());
-    loginButton.hidden = false; logoutButton.hidden = true; loadButton.disabled = true;
+    loginButton.hidden = false; document.querySelector("#signup").hidden=false; logoutButton.hidden = true; loadButton.disabled = true;
     say(`${message} Sign in again to continue. Your event key is retained in this tab.`);
   }
   const base64url = (bytes) => btoa(String.fromCharCode(...bytes))
@@ -97,6 +98,8 @@
     sessionStorage.removeItem("pursuit.event");
     loginButton.hidden = true;
     logoutButton.hidden = false;
+    document.body.classList.add("is-signed-in");
+    document.querySelector("#signup").hidden = true;
     loadButton.disabled = false;
     const tokenValue=invitationToken();
     if(tokenValue && eventInput.value){
@@ -105,7 +108,7 @@
           method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({token:tokenValue})});
         sessionStorage.removeItem("pursuit.invite.token");
         document.querySelector("#eventId").closest("label").hidden=true;
-        loadButton.hidden=true;
+        loadButton.hidden=true;eventInput.closest("details").hidden=true;
         say("Invitation accepted. Loading your assigned commitment.");
         await loadEvent();
       }catch(error){
@@ -150,22 +153,30 @@
     for (const item of commitments) {
       const row=document.createElement("p"); row.className="chat-line";
       const blocked=(state.blocked_commitments||[]).includes(item.commitment_id);
-      row.textContent=`${view.humanize(item.commitment_id)} · ${humanTime(item.start)} · ${blocked ? "waiting for an approved change" : "agreed"}`;
+      row.textContent=`${view.humanize(item.commitment_id)} · ${humanTime(item.start)} · ${blocked ? "waiting for an approved change" : "on the current plan"}`;
       accepted.append(row);
     }
-    for (const disruption of state.incoming_disruptions || []) {
+    const activated=[...(state.proposals||[])].reverse().find((proposal)=>["ACTIVE","ACTIVATED"].includes(proposal.state));
+    if(activated){const activeNote=document.createElement("p");activeNote.className="chat-valid";activeNote.textContent="The revised plan is active. Your recorded decision stays with this event.";accepted.append(activeNote);}
+    const owned = new Set(commitments.map((item)=>item.commitment_id));
+    const ownChanges = new Set((state.incoming_disruptions || []).flatMap((item)=>(item.affected_commitments || []).filter((id)=>owned.has(id))));
+    const hasOpenProposal=(state.proposals || []).some((proposal)=>proposal.state === "PROPOSED");
+    if (ownChanges.size && hasOpenProposal) {
       const row=document.createElement("p"); row.className="cause chat-observed";
-      row.textContent=`A reported change affects ${(disruption.affected_commitments||[]).map(view.humanize).join(", ") || "your commitment"}.`;
+      row.textContent=`Changed event conditions affect your ${[...ownChanges].map(view.humanize).join(" and ")} commitment. Review the proposal below.`;
       accepted.append(row);
     }
     proposals.replaceChildren();
     const assigned=(state.proposals||[]).filter((proposal)=>(proposal.requirements||[]).length>0);
     const active=[...assigned].reverse().find((proposal)=>proposal.state==="PROPOSED");
     const ordered=active ? [active,...assigned.filter((proposal)=>proposal!==active)] : [...assigned].reverse();
-    if (!ordered.length) proposals.textContent="No proposal currently requires a decision from you.";
+    if (!ordered.length) {
+      const activated=[...(state.proposals||[])].reverse().find((proposal)=>["ACTIVE","ACTIVATED"].includes(proposal.state));
+      proposals.textContent=activated ? "The revised plan is active. Your recorded decision is saved with this event." : "No proposal currently requires a decision from you.";
+    }
     const renderProposal=(proposal,container)=>{
       const box=document.createElement("article"); box.className=`decision chat-message ${proposal===active ? "current" : "history"}`;
-      const h=document.createElement("h3"); h.textContent=proposal===active ? "A change needs your decision" : `Earlier decision · ${proposal.state === "ACTIVATED" ? "now in effect" : proposal.state === "SUPERSEDED" ? "replaced by newer conditions" : proposal.state === "EXPIRED" ? "deadline passed" : "no longer current"}`; box.append(h);
+      const h=document.createElement("h3"); h.textContent=proposal===active ? "A change needs your decision" : `Earlier decision · ${["ACTIVE","ACTIVATED"].includes(proposal.state) ? "now in effect" : proposal.state === "SUPERSEDED" ? "replaced by newer conditions" : proposal.state === "EXPIRED" ? "deadline passed" : "no longer current"}`; box.append(h);
       if (proposal.expires_at_epoch && proposal===active) { const deadline=document.createElement("p"); deadline.textContent=`Please reply by ${new Date(proposal.expires_at_epoch*1000).toLocaleString()}.`; box.append(deadline); }
       for (const change of proposal.changes||[]) { const row=document.createElement("p"); row.className="chat-change"; row.textContent=`${view.humanize(change.commitment_id)}: ${humanTime(change.before_start)} → ${humanTime(change.after_start)}`; box.append(row); }
       const requirement=(proposal.requirements||[])[0];
@@ -188,7 +199,7 @@
       const earlierRequirement=earlier?.requirements?.find((item)=>item.participant===requirement?.participant);
       const sameApprovedContent=earlierRequirement && earlierRequirement.content_hash===requirement?.content_hash;
       const result=document.createElement("p"); result.className=valid ? "pending-tag chat-valid" : "cause chat-pending";
-      result.textContent=valid ? (earlier && sameApprovedContent ? "Your earlier yes still counts. Nothing changed that affects your commitment." : earlier ? "Your renewed yes applies to this change." : "Your approval is recorded for this change.") : proposal.state==="SUPERSEDED" ? "This change has been replaced. Its approval cannot be used." : proposal.state==="EXPIRED" ? "The reply deadline passed. This change is no longer open." : previouslyApproved ? "Please review again; the conditions behind your earlier yes changed." : proposal.state==="REJECTED" ? "This change was declined." : "Please choose whether you can make this change.";
+      result.textContent=valid ? (earlier && sameApprovedContent ? "Your earlier yes still counts. Nothing changed that affects your commitment." : earlier ? "Your renewed yes applies to this change." : "Your approval is recorded for this change.") : proposal.state==="ACTIVE" || proposal.state==="ACTIVATED" ? (previouslyApproved ? "Your approval is recorded for the plan now in effect." : "This plan is active; no decision is open.") : proposal.state==="SUPERSEDED" ? "This change has been replaced. Its approval cannot be used." : proposal.state==="EXPIRED" ? "The reply deadline passed. This change is no longer open." : previouslyApproved ? "Please review again; the conditions behind your earlier yes changed." : proposal.state==="REJECTED" ? "This change was declined." : "Please choose whether you can make this change.";
       box.append(result);
       if (proposal.state==="PROPOSED" && !valid) {
         const actions=document.createElement("div"); actions.className="decision-actions mobile-actions";
@@ -212,7 +223,6 @@
       for(const proposal of historical) renderProposal(proposal,details);
       proposals.append(details);
     }
-    const note=document.createElement("p"); note.className="chat-refresh"; note.textContent="Participant notices may be unavailable on trial messaging accounts. Your decision is available here after you sign in."; proposals.append(note);
   }
   async function loadEvent(silent = false) {
     const eventId = eventInput.value.trim();
@@ -224,7 +234,7 @@
       const state = await api(`/events/${encodeURIComponent(eventId)}`);
       render(state);
       loadedEvent=eventId;
-      if (!silent) { const feed=document.querySelector(".participant-feed"); feed.scrollTop=feed.scrollHeight; say("Your event is open. Only your assigned commitments are shown."); }
+    if (!silent) { const feed=document.querySelector(".participant-feed"),focus=feed.querySelector(".decision.current"); feed.scrollTop=focus ? focus.getBoundingClientRect().top-feed.getBoundingClientRect().top+feed.scrollTop : 0; say("Your event is open. Only your assigned commitments are shown."); }
       startRefresh();
       return true;
     } catch (error) { say(error.message); return false; }

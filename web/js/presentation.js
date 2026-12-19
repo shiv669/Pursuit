@@ -34,7 +34,11 @@
     return `Unknown supporting condition (${humanize(identifier)})`;
   }
 
-  function searchSummary(status) {
+  function searchSummary(status, proposalState) {
+    if (proposalState === "ACTIVE" || proposalState === "ACTIVATED") return "This replacement is now part of the accepted plan.";
+    if (!status && proposalState === "PROPOSED") return "A recovery proposal is ready for review.";
+    if (!status && proposalState === "SUPERSEDED") return "This proposal was replaced after event conditions changed.";
+    if (!status && proposalState === "EXPIRED") return "The review deadline passed; this proposal cannot be activated.";
     if (status === "OPTIMAL") return "A workable replacement was found; the search also established it is best within the checked options.";
     if (status === "FEASIBLE") return "A workable replacement was found. The search did not establish that it is the best possible option.";
     if (status === "INFEASIBLE") return "No workable replacement was found within the checked options.";

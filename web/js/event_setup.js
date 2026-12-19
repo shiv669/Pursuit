@@ -93,9 +93,25 @@
       const event={name:state.name,activities:state.activities,resource_windows:state.resources};
       onCreate({event,participants:{...state.participants}});
     }
+    function updateActivity(index,patch){
+      if(state.step!=="confirm"||!Number.isInteger(index)||!state.activities[index])throw new Error("Choose a commitment from the event review.");
+      const old=state.activities[index],name=clean(String(patch.name??old.name)),person=clean(String(patch.participant??state.participants[old.name]));
+      const start=patch.start===undefined?old.start:Number(patch.start),duration=patch.duration===undefined?old.duration:Number(patch.duration);
+      const window=patch.window??old.window;
+      if(name.length<1||name.length>100||state.activities.some((item,i)=>i!==index&&item.name.toLowerCase()===name.toLowerCase()))throw new Error("Use a unique commitment name.");
+      if(!person||person.length>100)throw new Error("Add the person or vendor responsible.");
+      if(!Number.isInteger(start)||start<0||!Number.isInteger(duration)||duration<1||duration>720||start+duration>1440)throw new Error("Use a valid time and duration within one day.");
+      if(!Array.isArray(window)||window.length!==2||!window.every(Number.isInteger)||window[0]<0||window[0]>start||window[1]<start+duration||window[1]>1440)throw new Error("The allowed window must include the commitment and its full duration.");
+      const protectedCommitment=Boolean(patch.change_prohibited??old.change_prohibited);
+      const next={...old,name,start,duration,window,change_prohibited:protectedCommitment,consent_to_move:!protectedCommitment};
+      state.activities[index]=next;
+      if(name!==old.name){delete state.participants[old.name];for(const item of state.activities)item.deps=(item.deps||[]).map(dep=>dep===old.name?name:dep);}
+      state.participants[name]=person;
+      return {kind:"review",name:state.name,activities:state.activities.map(item=>({...item,deps:[...(item.deps||[])],resources:[...(item.resources||[])],window:[...item.window]})),participants:{...state.participants},resource_windows:state.resources.slice()};
+    }
     const clock=(value)=>{const h=Math.floor(value/60);return (h%12||12)+":"+String(value%60).padStart(2,"0")+(h<12?" AM":" PM");};
     function summary(){return state.activities.map((item)=>item.name+" · "+state.participants[item.name]+" · "+clock(item.start)+" for "+item.duration+" minutes · allowed "+clock(item.window[0])+" to "+clock(item.window[1])+(item.change_prohibited?" · fixed commitment":"")+(item.deps.length?" · after "+item.deps.join(", "):"")+(item.resources.length?" · needs "+item.resources.join(", "):"")).join("\n")+(state.resources.length?"\nResource availability: "+state.resources.map(([name,start,end])=>name+" from "+clock(start)+" to "+clock(end)).join("; "):"");}
-    return {submit,confirm,summary,get step(){return state.step;}};
+    return {submit,confirm,summary,updateActivity,get step(){return state.step;}};
   }
   window.PursuitEventSetup={createEventSetup};
 })();
