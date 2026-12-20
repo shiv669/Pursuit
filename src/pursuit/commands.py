@@ -166,12 +166,12 @@ class CommandProcessor:
             raise CommandError("event not found")
         aggregate = decode(aggregate)
         store = store_restore(aggregate["store"])
-        if actor_subject is not None:
+        if actor_subject is not None and kind != "redeem_invitation":
             membership = aggregate.get("memberships", {}).get(actor_subject)
             if membership is None:
                 raise CommandError("authenticated identity is not an event member")
             coordinator_only = {"assign_member", "record_disruption", "generate_proposal", "activate",
-                                "confirm_whatsapp_draft", "reject_whatsapp_draft"}
+                                "confirm_whatsapp_draft", "reject_whatsapp_draft", "issue_invitation"}
             participant_only = {"approve", "reject_proposal", "submit_participant_report"}
             if kind in coordinator_only and membership.get("role") != "COORDINATOR":
                 raise CommandError("coordinator membership changed before command commit")
@@ -199,6 +199,47 @@ class CommandProcessor:
                     raise CommandError("WhatsApp registration is only available for participants")
                 memberships[subject]["whatsapp_number"] = command["whatsapp_number"]
             return aggregate, {"status": "MEMBER_ASSIGNED", "subject": subject, "role": role}
+        if kind == "issue_invitation":
+            if aggregate.get("memberships", {}).get(actor_subject, {}).get("role") != "COORDINATOR":
+                raise CommandError("coordinator membership required")
+            participant = command.get("participant")
+            if participant not in store.authorized:
+                raise CommandError("invitation must target an assigned participant")
+            digest = command.get("token_digest")
+            expiry = command.get("expires_at_epoch")
+            if not isinstance(digest, str) or len(digest) != 64:
+                raise CommandError("invitation token digest is invalid")
+            if isinstance(expiry, bool) or not isinstance(expiry, int) or not int(time.time()) < expiry <= int(time.time()) + 604800:
+                raise CommandError("invitation expiry must be within seven days")
+            invitations = aggregate.setdefault("invitations", {})
+            for stale, value in tuple(invitations.items()):
+                if value.get("expires_at_epoch", 0) <= int(time.time()) or value.get("revoked") or value.get("redeemed_by"):
+                    invitations.pop(stale, None)
+            if len(invitations) >= 100:
+                raise CommandError("too many active invitations; wait for one to expire")
+            for prior in invitations.values():
+                if prior.get("participant") == participant and not prior.get("redeemed_by"):
+                    prior["revoked"] = True
+            if digest in invitations:
+                raise CommandError("invitation already exists")
+            invitations[digest] = {"participant": participant, "expires_at_epoch": expiry,
+                                   "redeemed_by": None}
+            return aggregate, {"status": "INVITATION_CREATED", "participant": participant,
+                               "expires_at_epoch": expiry}
+        if kind == "redeem_invitation":
+            if not actor_subject:
+                raise CommandError("authenticated identity is required to join")
+            digest = command.get("token_digest")
+            invite = aggregate.setdefault("invitations", {}).get(digest)
+            if (not invite or invite.get("revoked") or invite.get("redeemed_by")
+                    or invite.get("expires_at_epoch", 0) <= int(time.time())):
+                raise CommandError("invitation is invalid, expired, or already used")
+            if actor_subject in aggregate.get("memberships", {}):
+                raise CommandError("identity already has event membership")
+            invite["redeemed_by"] = actor_subject
+            aggregate.setdefault("memberships", {})[actor_subject] = {
+                "role": "PARTICIPANT", "participant": invite["participant"]}
+            return aggregate, {"status": "INVITATION_ACCEPTED", "participant": invite["participant"]}
         if kind == "receive_whatsapp_draft":
             if command.get("twilio_signature_valid") is not True:
                 raise CommandError("verified Twilio signature required")

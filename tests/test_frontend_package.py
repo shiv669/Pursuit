@@ -22,9 +22,9 @@ class FrontendPackageTests(unittest.TestCase):
             if name == "index.html":
                 content = '<link rel="stylesheet" href="/css/public.css"><a href="/recorded-demo.html">Demo</a><a href="/coordinator.html">Coordinator</a><a href="/participant.html">Participant</a><script src="/js/judge-state.js"></script><script src="/js/http.js"></script><script src="/js/home.js"></script>'
             if name == "coordinator.html":
-                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/http.js"></script><script src="/js/presentation.js"></script><script src="/js/coordinator.js"></script>'
+                content = '<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/chat.css"><script src="/auth-config.js"></script><script src="/js/http.js"></script><script src="/js/presentation.js"></script><script src="/js/event_setup.js"></script><script src="/js/coordinator.js"></script>'
             if name == "participant.html":
-                content = '<link rel="stylesheet" href="/css/style.css"><script src="/auth-config.js"></script><script src="/js/http.js"></script><script src="/js/presentation.js"></script><script src="/js/participant.js"></script>'
+                content = '<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/chat.css"><script src="/auth-config.js"></script><script src="/js/http.js"></script><script src="/js/presentation.js"></script><script src="/js/participant.js"></script>'
             if name == "recorded-demo.html":
                 content = '<link rel="stylesheet" href="/css/recorded.css"><a href="/#accepted-plan">Home</a><script src="/js/judge-state.js"></script><script src="/js/http.js"></script><script src="/js/recorded-demo.js"></script>'
             path.write_text(content, encoding="utf-8")
@@ -77,6 +77,34 @@ class FrontendPackageTests(unittest.TestCase):
             (root / "index.html").write_text('<a href="/missing.html">Missing</a>', encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "references missing"):
                 PACKAGER.build_archive(root, Path(temp) / "site.zip")
+
+    def test_next_export_keeps_generated_chunks_and_html_routes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "out"
+            (root / "_next" / "static" / "chunks").mkdir(parents=True)
+            (root / "_next" / "static" / "chunks" / "app.js").write_text("bundle", encoding="utf-8")
+            (root / "auth-config.js").write_text("window.config = {};", encoding="utf-8")
+            (root / "judge-evidence.json").write_text(json.dumps({"recording_type":"REAL_ENGINE_SYNTHETIC_EXECUTION", "execution_mode":"LOCAL_SYNTHETIC", "steps":[{}]}), encoding="utf-8")
+            (root / "recorded-demo.html").write_text('<script src="/js/recorded-demo.js"></script>', encoding="utf-8")
+            (root / "js").mkdir()
+            (root / "js" / "recorded-demo.js").write_text("load()", encoding="utf-8")
+            for name in ("index.html", "coordinator.html", "participant.html"):
+                (root / name).write_text('<script src="/_next/static/chunks/app.js"></script>', encoding="utf-8")
+            archive_path = Path(temp) / "next.zip"
+            entries = PACKAGER.build_archive(root, archive_path)
+            self.assertIn("_next/static/chunks/app.js", entries)
+            self.assertIn("coordinator.html", entries)
+            self.assertIn("participant.html", entries)
+
+    def test_next_export_rejects_environment_and_private_key_files(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "out"
+            (root / "_next").mkdir(parents=True)
+            for name in ("index.html", "coordinator.html", "participant.html", "recorded-demo.html", "auth-config.js", "judge-evidence.json"):
+                (root / name).write_text("{}", encoding="utf-8")
+            (root / ".env.production").write_text("PRIVATE=value", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Private or unnecessary"):
+                PACKAGER.build_archive(root, Path(temp) / "unsafe.zip")
 
 
 if __name__ == "__main__":

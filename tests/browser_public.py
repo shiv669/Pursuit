@@ -28,18 +28,19 @@ def verify(archive: Path, port: int, output: Path) -> None:
                 api_calls = []
                 benchmark_failures = []
                 try:
-                    for width, height in ((1440,900),(1024,800),(768,1024),(390,844)):
+                    for width, height in ((1440,900),(1024,800),(768,1024),(430,932),(390,844),(360,800)):
                         page = browser.new_page(viewport={"width":width,"height":height}, device_scale_factor=1)
                         page.on("pageerror", lambda error: failures.append(str(error)))
                         page.on("requestfailed", lambda request: failures.append(f"request failed: {request.url}"))
                         page.on("request", lambda request: api_calls.append(request.url) if "/api/" in request.url else None)
                         response = page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
                         assert response and response.status == 200, f"root HTTP failed at {width}"
-                        page.wait_for_function("document.querySelector('#evidence-state')?.textContent.includes('Recorded synthetic execution')")
-                        page.wait_for_selector("#before-timeline .timeline-row")
+                        page.wait_for_selector("#welcome-title")
+                        assert "same page" in page.locator("#welcome-title").inner_text().lower()
+                        assert page.locator(".entry-link").count() == 2
+                        assert page.get_by_role("link", name="See a recorded recovery").is_visible()
                         assert page.evaluate("[...document.styleSheets].some(sheet => { try { return sheet.cssRules.length > 0; } catch { return false; } })"), f"homepage stylesheet did not load at {width}"
-                        assert page.evaluate("getComputedStyle(document.body).fontFamily.toLowerCase().includes('segoe ui')"), f"homepage typography missing at {width}"
-                        assert page.locator("#after-timeline .timeline-row").count() >= 1
+                        assert page.evaluate("getComputedStyle(document.body).fontFamily.toLowerCase().includes('inter')"), f"homepage typography missing at {width}"
                         overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
                         assert not overflow, f"public root horizontal overflow at {width}"
                         nav_boxes = page.locator(".site-head nav a").evaluate_all("nodes => nodes.map(n => {const r=n.getBoundingClientRect(); return [r.left,r.top,r.right,r.bottom]})")
@@ -130,7 +131,25 @@ def verify(archive: Path, port: int, output: Path) -> None:
                             assert result and result.status == 200, f"{route} failed at {width}"
                             assert page.locator("#login").count() == 1
                             assert page.locator("#login").is_visible()
+                            assert page.locator("#signup").is_visible(), f"Cognito signup entry missing at {route}"
                             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), f"{route} overflow at {width}"
+                            assert page.locator("#eventId").is_hidden(), f"technical event code escaped advanced settings at {route}"
+                            event_details=page.locator("#eventId").locator("xpath=ancestor::details")
+                            event_details.locator("summary").click()
+                            input_box = page.locator("#eventId").bounding_box()
+                            label_box = page.locator("#eventId").locator("xpath=ancestor::label").bounding_box()
+                            assert input_box and label_box and input_box["y"] > label_box["y"], f"event label overlaps its input at {route}/{width}"
+                            event_details.locator("summary").click()
+                            composer = "#coordinatorMessage" if route == "/coordinator.html" else "#participantMessage"
+                            assert page.locator(composer).is_hidden(), f"unauthenticated composer visible at {route}"
+                            assert page.locator(".coord-chat, .participant-chat").count() == 1, f"conversation surface missing at {route}"
+                            if route == "/coordinator.html":
+                                assert page.locator(".chat-next").is_hidden(), "initial state shows a redundant next-step prompt before an event is open"
+                                assert page.locator("#eventSetup").is_hidden(), "event setup was exposed before authentication"
+                                assert page.evaluate("Boolean(window.PursuitEventSetup?.createEventSetup)"), "conversational event builder failed to load"
+                            assert page.evaluate("[...document.styleSheets].some(sheet => { try { return sheet.href?.endsWith('/css/chat.css') && sheet.cssRules.length > 0; } catch { return false; } })"), f"chat stylesheet did not load at {route}"
+                            if width in (1440,390):
+                                page.screenshot(path=str(output / f"{route.strip('/').replace('.html','')}-{width}.png"), full_page=True)
                         page.close()
                 finally:
                     browser.close()

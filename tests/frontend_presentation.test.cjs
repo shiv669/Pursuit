@@ -9,8 +9,14 @@ assert.match(view.failureMessage(409, {error: "proposal approval deadline has pa
 assert.match(view.failureMessage(403, {error: "this identity is not a member of the event"}), /not authorized/);
 assert.match(view.failureMessage(401, {}), /Sign in again/);
 assert.match(view.failureMessage(502, {}, "req-123"), /req-123/);
-assert.match(view.assumptionLabel("resource:photographer"), /Resource availability: photographer/);
-assert.match(view.assumptionLabel("custom:weather"), /Unknown supporting assumption/);
+assert.match(view.assumptionLabel("resource:photographer"), /Photographer availability/);
+assert.match(view.assumptionLabel("window:loading_dock"), /Loading dock time window/i);
+assert.match(view.assumptionLabel("custom:weather"), /Unknown supporting condition/);
+assert.match(view.searchSummary("SEARCH_EXHAUSTED"), /cannot say whether/);
+assert.match(view.searchSummary("INFEASIBLE"), /No workable replacement/);
+assert.match(view.searchSummary(undefined, "ACTIVE"), /part of the accepted plan/);
+assert.match(view.searchSummary(undefined, "PROPOSED"), /ready for review/);
+assert.match(view.searchSummary(undefined, "SUPERSEDED"), /replaced/);
 assert.equal(view.approvalSummary([{participant:"one"},{participant:"two"}], ["one"]).remaining, 1);
 assert.equal(view.expired(1000, 1000), true);
 assert.equal(view.expired(1001, 1000), false);
@@ -23,4 +29,21 @@ for (const [file, eventKey] of [["coordinator.js", "pursuit.coord.event"], ["par
 }
 assert.match(fs.readFileSync(path.join(__dirname, "..", "web", "js", "coordinator.js"), "utf8"), /Sign-in state check failed/);
 assert.match(fs.readFileSync(path.join(__dirname, "..", "web", "js", "participant.js"), "utf8"), /Sign-in state check failed/);
+const coordinator = fs.readFileSync(path.join(__dirname, "..", "web", "js", "coordinator.js"), "utf8");
+const participant = fs.readFileSync(path.join(__dirname, "..", "web", "js", "participant.js"), "utf8");
+const chatCss = fs.readFileSync(path.join(__dirname, "..", "web", "css", "chat.css"), "utf8");
+assert.match(coordinator, /proposal\.state === "PROPOSED" \? valid\.has\(requirement\.participant\) : recorded/);
+assert.match(coordinator, /recorded decisions approved this proposal/);
+assert.match(coordinator, /required > 0 && approved === required/);
+assert.match(coordinator, /Earlier approval retained/);
+assert.match(coordinator, /Search detail is not part of the saved event state/);
+assert.match(participant, /Changed event conditions affect your/);
+assert.match(participant, /proposal\.state==="ACTIVE" \|\| proposal\.state==="ACTIVATED"/);
+assert.match(coordinator, /\$\("#signup"\)\.hidden = false/);
+assert.match(participant, /document\.querySelector\("#signup"\)\.hidden=false/);
+assert.match(chatCss, /\.chat-message\.user[^\{]*\{[^}]*align-self:\s*flex-end/);
+assert.match(chatCss, /--chat-page:\s*#f7f6f2/);
+assert.match(chatCss, /--chat-green:\s*#123d35/);
+assert.match(chatCss, /--chat-user:\s*#dcefe4/);
+assert.match(chatCss, /\.chat-next\s*\{\s*display:\s*none/);
 console.log("frontend presentation checks: PASS");

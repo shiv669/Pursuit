@@ -51,6 +51,15 @@ class ConversationalDraftTests(unittest.TestCase):
         self.assertEqual(resource["target_kind"], "resource_window")
         self.assertEqual(resource["target"], "lift")
 
+    def test_hour_late_message_clarifies_estimate_and_maps_observation_to_assigned_activity(self):
+        state=self.processor.read(self.event_id)
+        estimated=interpret_event_message(state,"I will be an hour late",state["revision"],participant="photographer")
+        self.assertEqual((estimated["decision"],estimated["certainty"]),("CLARIFY","ESTIMATE"))
+        self.assertIn("confirm the actual time",estimated["reason"])
+        observed=interpret_event_message(state,"I arrived an hour late",state["revision"],participant="photographer")
+        self.assertEqual((observed["decision"],observed["target"]),("DRAFT","photos"))
+        self.assertEqual(observed["disruption"].actual_start,980)
+
     def test_ambiguous_invalid_future_and_unauthorized_inputs_clarify(self):
         state = self.processor.read(self.event_id)
         for text in ("Photography availability changed", "Photos available from 25:80 until 18:00",

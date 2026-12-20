@@ -1,0 +1,27 @@
+.landing { min-height:100dvh; background:#f7f6f2; color:#192923; font-family:Inter,"Segoe UI",system-ui,sans-serif; }
+.landing .site-head { width:100%; min-height:64px; padding:0 max(18px,calc((100vw - 920px)/2)); flex-direction:row; align-items:center; background:#f7f6f2; border-color:#e2e8e3; }
+.landing .brand { color:#123d35; font-size:20px; font-weight:600; letter-spacing:-.035em; }
+.landing .site-head nav { display:flex; gap:18px; align-items:center; }
+.landing .site-head nav a { min-height:44px; display:inline-flex; align-items:center; color:#45564d; font-size:13px; text-decoration:none; }
+.landing-main { width:min(100%,920px); min-height:calc(100dvh - 64px); display:flex; align-items:center; padding:48px 24px max(32px,env(safe-area-inset-bottom)); }
+.landing-copy { width:min(100%,680px); margin:0 auto; }
+.landing-copy .eyebrow { color:#68766e; font:600 12px Inter,"Segoe UI",system-ui,sans-serif; letter-spacing:.02em; }
+.landing-copy h1 { max-width:650px; margin:16px 0; color:#123d35; font:600 clamp(36px,6vw,58px)/1.08 Inter,"Segoe UI",system-ui,sans-serif; letter-spacing:-.055em; }
+.landing-copy > p { max-width:600px; color:#46584e; font-size:18px; line-height:1.6; }
+.landing-copy .landing-rule { margin:24px 0; padding-left:15px; border-left:3px solid #237a4b; color:#263b32; font-size:16px; }
+.entry-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:28px 0 16px; }
+.entry-link { min-height:54px; display:flex; justify-content:center; align-items:center; padding:10px 16px; border:1px solid #e2e8e3; border-radius:13px; font-size:15px; font-weight:600; text-align:center; text-decoration:none; }
+.entry-link.primary { border-color:#123d35; background:#123d35; color:#fff; }
+.entry-link.secondary { background:#fff; color:#192923; }
+.demo-link { display:inline-flex; min-height:44px; align-items:center; color:#123d35; font-weight:600; text-decoration:none; }
+.demo-link span { white-space:nowrap; }
+.landing-note { margin-top:18px; color:#68766e!important; font-size:13px!important; }
+@media(max-width:600px) {
+  .landing .site-head { min-height:58px; padding:0 14px; gap:8px; }
+  .landing .site-head nav { gap:6px; }
+  .landing .site-head nav a { font-size:12px; }
+  .landing-main { min-height:calc(100dvh - 58px); padding:28px 18px max(20px,env(safe-area-inset-bottom)); }
+  .landing-copy h1 { font-size:40px; }
+  .landing-copy > p { font-size:16px; }
+  .entry-actions { grid-template-columns:1fr; gap:8px; margin-top:20px; }
+}

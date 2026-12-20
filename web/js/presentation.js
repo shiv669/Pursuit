@@ -16,18 +16,34 @@
     return `Request failed (${status})${requestId ? ` · reference ${requestId}` : ""}. No successful result was received.`;
   }
 
+  function humanize(identifier) {
+    return String(identifier).replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2")
+      .trim().replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
+
   function assumptionLabel(identifier) {
     const [kind, ...parts] = String(identifier).split(":");
     const subject = parts.join(":");
-    const labels = {
-      observed: "Observed start",
-      participant: "Participant commitment",
-      resource: "Resource availability",
-      window: "Activity time window",
-      protected: "Protected commitment"
-    };
-    if (!subject || !labels[kind]) return `Unknown supporting assumption (${identifier})`;
-    return `${labels[kind]}: ${subject}`;
+    const readable = humanize(subject);
+    if (!subject) return `Unknown supporting condition (${humanize(identifier)})`;
+    if (kind === "observed") return `Observed start for ${readable}`;
+    if (kind === "participant") return `${readable}'s commitment`;
+    if (kind === "resource") return `${readable} availability`;
+    if (kind === "window") return `${readable} time window`;
+    if (kind === "protected") return `Protected ${readable} commitment`;
+    return `Unknown supporting condition (${humanize(identifier)})`;
+  }
+
+  function searchSummary(status, proposalState) {
+    if (proposalState === "ACTIVE" || proposalState === "ACTIVATED") return "This replacement is now part of the accepted plan.";
+    if (!status && proposalState === "PROPOSED") return "A recovery proposal is ready for review.";
+    if (!status && proposalState === "SUPERSEDED") return "This proposal was replaced after event conditions changed.";
+    if (!status && proposalState === "EXPIRED") return "The review deadline passed; this proposal cannot be activated.";
+    if (status === "OPTIMAL") return "A workable replacement was found; the search also established it is best within the checked options.";
+    if (status === "FEASIBLE") return "A workable replacement was found. The search did not establish that it is the best possible option.";
+    if (status === "INFEASIBLE") return "No workable replacement was found within the checked options.";
+    if (status === "SEARCH_EXHAUSTED") return "Pursuit could not finish checking, so it cannot say whether a workable replacement exists.";
+    return "The recovery result is not available.";
   }
 
   function approvalSummary(requirements, valid) {
@@ -37,7 +53,7 @@
     return {required: required.length, approved: count, remaining: required.length - count};
   }
 
-  const api = {failureMessage, assumptionLabel, approvalSummary,
+  const api = {failureMessage, assumptionLabel, approvalSummary, humanize, searchSummary,
     expired: (expiresAt, now = Date.now()) => !Number.isFinite(expiresAt) || now >= expiresAt};
   root.PursuitPresentation = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
